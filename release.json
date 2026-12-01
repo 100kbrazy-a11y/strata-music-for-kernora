@@ -1,0 +1,16 @@
+{
+ "format": "Version numbers are MAJOR.MINOR.PATCH (big redesign . new features . fixes). Every update has a name. Newest first. Bump this file to ship an update: CI builds the .deb files and publishes the release linux-vX.Y.Z.",
+ "releases": [
+  {
+   "version": "1.0.0",
+   "name": "The Expressive Update",
+   "date": "2026-12-01",
+   "notes": [
+    "Strata Music comes to Kernora OS and Debian: the whole app rebuilt for Linux in Material 3 Expressive, with shapes that morph and drift, springy buttons and a play button that changes shape.",
+    "Your colours: Strata follows Kernora's colour and dark theme (or any KDE accent), or takes them from the album cover, or one you pick.",
+    "Everything from the Mac app: library with folders that update themselves, favorites, playlists and smart playlists, Home, Replay, a full-screen player with Lyrics, Now Playing and Artist pages, synced lyrics with every word lit, gapless playback, crossfade, a 10-band equalizer, speed with or without pitch, sleep timer, visualizer.",
+    "YouTube Music search and downloads, radio from any song, music packs from Android, exporting songs (Opus, M4A, FLAC, WAV, MP3), Discord status, media keys and Plasma's media controls, and updates right from the app."
+   ]
+  }
+ ]
+}

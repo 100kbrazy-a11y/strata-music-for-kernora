@@ -1,0 +1,81 @@
+# Builds Strata Music for Kernora OS / Debian 13 as .deb packages for Intel/AMD (amd64) and ARM (arm64), checks that the
+# app starts, and publishes the release named by the top entry of release.json (tag linux-vX.Y.Z) when it's new.
+name: Build .deb
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    container: debian:trixie
+    steps:
+      - name: Tools and libraries
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            git ca-certificates build-essential cmake ninja-build pkg-config dpkg-dev file nodejs npm \
+            qt6-base-dev qt6-declarative-dev qt6-multimedia-dev qt6-svg-dev qt6-webengine-dev qt6-webchannel-dev \
+            libavformat-dev libavcodec-dev libavutil-dev libswresample-dev libsoundtouch-dev \
+            qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-templates qml6-module-qtquick-window \
+            qml6-module-qtquick-layouts qml6-module-qtquick-dialogs qml6-module-qtqml-workerscript qml6-module-qtcore \
+            libqt6webenginecore6-bin ffmpeg libarchive-tools
+          node --version
+          apt-cache search qt6 | grep -i -E "multimedia.*plugin|ffmpeg" || true
+      - uses: actions/checkout@v4
+      - name: YouTube engine
+        run: cd engine && npm ci --no-audit --no-fund && npx vite build
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+          cmake --build build
+      - name: Start-up check
+        run: scripts/smoke.sh build/strata-music
+      - name: Package
+        run: |
+          cd build && cpack -G DEB
+          ls -la *.deb
+          dpkg-deb -I *.deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb-${{ matrix.arch }}
+          path: build/*.deb
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: debs
+          merge-multiple: true
+      - name: Publish the release (only when release.json has a new version)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(jq -r '.releases[0].version' release.json)
+          NAME=$(jq -r '.releases[0].name' release.json)
+          TAG="linux-v$V"
+          ls -la debs
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "$TAG already exists: updating its files"
+            gh release upload "$TAG" debs/*.deb --clobber
+            exit 0
+          fi
+          jq -r '.releases[0].notes[] | "- " + .' release.json > notes.md
+          printf '\n**Install:** download the `.deb` for your computer (`amd64` for Intel/AMD, `arm64` for ARM) and open it, or run `sudo apt install ./strata-music_%s_amd64.deb`.\n' "$V" >> notes.md
+          gh release create "$TAG" debs/*.deb --title "Strata Music $V — $NAME" --notes-file notes.md --target "$GITHUB_SHA"

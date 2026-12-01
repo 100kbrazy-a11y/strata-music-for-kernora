@@ -1,0 +1,147 @@
+// Strata Music for Kernora (and Debian): the start of the app.
+#include <QApplication>
+#include <QCommandLineParser>
+#include <QDir>
+#include <QFileInfo>
+#include <QFontDatabase>
+#include <QIcon>
+#include <QLocalServer>
+#include <QLocalSocket>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickStyle>
+#include <QQuickWindow>
+#include <QUrl>
+#include <unistd.h>
+
+#include "AudioEngine.h"
+#include "Common.h"
+#include "Icons.h"
+#include "Integrations.h"
+#include "Library.h"
+#include "Lyrics.h"
+#include "Models.h"
+#include "Online.h"
+#include "Player.h"
+#include "Prefs.h"
+#include "ShapeItem.h"
+#include "Theme.h"
+#include "Tools.h"
+#include "YouTube.h"
+
+static QString serverName() { return QStringLiteral("strata-music-") + QString::number(getuid()); }
+
+int main(int argc, char *argv[])
+{
+    QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);   // the hidden YouTube page (QtWebEngine) needs this
+    QApplication app(argc, argv);
+    app.setApplicationName(QStringLiteral("strata-music"));
+    app.setOrganizationName(QStringLiteral("strata-music"));
+    app.setApplicationDisplayName(QStringLiteral("Strata Music"));
+    app.setApplicationVersion(QStringLiteral(STRATA_VERSION));
+    app.setDesktopFileName(QStringLiteral("strata-music"));
+    app.setWindowIcon(QIcon::fromTheme(QStringLiteral("strata-music"), QIcon(QStringLiteral(":/strata.png"))));
+
+    QCommandLineParser args;
+    args.addHelpOption();
+    args.addVersionOption();
+    args.addOption({QStringLiteral("restarted"), QStringLiteral("Started again after an update.")});
+    args.addPositionalArgument(QStringLiteral("files"), QStringLiteral("Songs, folders or music packs to add and play."));
+    args.process(app);
+    QStringList files;
+    for (const QString &f : args.positionalArguments()) files << (QFileInfo::exists(f) ? QFileInfo(f).absoluteFilePath() : f);
+
+    // one Strata at a time: a second start hands its files to the first and leaves
+    {
+        QLocalSocket probe;
+        probe.connectToServer(serverName());
+        if (probe.waitForConnected(400)) {
+            probe.write((files.isEmpty() ? QStringLiteral("raise") : files.join('\n')).toUtf8());
+            probe.waitForBytesWritten(1000);
+            return 0;
+        }
+    }
+    QLocalServer::removeServer(serverName());
+    QLocalServer server;
+    server.listen(serverName());
+
+    // Google Sans Flex: Kernora's own font. Debian gets the copy inside the app.
+    QString family = QStringLiteral("Google Sans Flex");
+    if (!QFontDatabase::families().contains(family)) {
+        const int id = QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/GoogleSansFlex-latin.ttf"));
+        const QStringList fams = QFontDatabase::applicationFontFamilies(id);
+        family = fams.isEmpty() ? QString() : fams.first();
+    }
+    if (!family.isEmpty()) { QFont f(family); f.setPointSizeF(10.5); app.setFont(f); }
+
+    QQuickStyle::setStyle(QStringLiteral("Basic"));
+
+    auto *prefs = new Prefs(&app);
+    auto *theme = new Theme(&app);
+    theme->setFontFamily(family.isEmpty() ? app.font().family() : family);
+    auto *library = new Library(&app);
+    auto *player = new Player(library, &app);
+    auto *lyrics = new Lyrics(&app);
+    auto *online = new Online(&app);
+    auto *tools = new Tools(&app);
+    auto *updater = new Updater(&app);
+    auto *youtube = new YouTube(&app);
+    auto *discord = new Discord(player, &app);
+    auto *mpris = new Mpris(player, &app);
+    auto *notifier = new Notifier(player, &app);
+
+    qmlRegisterType<ShapeItem>("Strata.Core", 1, 0, "MaterialShape");
+    qmlRegisterType<SongListModel>("Strata.Core", 1, 0, "SongList");
+    qmlRegisterType<AlbumListModel>("Strata.Core", 1, 0, "AlbumList");
+    qmlRegisterType<ArtistListModel>("Strata.Core", 1, 0, "ArtistList");
+    qmlRegisterSingletonInstance("Strata.Core", 1, 0, "Prefs", prefs);
+    qmlRegisterSingletonInstance("Strata.Core", 1, 0, "Theme", theme);
+    qmlRegisterSingletonInstance("Strata.Core", 1, 0, "Library", library);
+    qmlRegisterSingletonInstance("Strata.Core", 1, 0, "Player", player);
+    qmlRegisterSingletonInstance("Strata.Core", 1, 0, "Lyrics", lyrics);
+    qmlRegisterSingletonInstance("Strata.Core", 1, 0, "Online", online);
+    qmlRegisterSingletonInstance("Strata.Core", 1, 0, "Tools", tools);
+    qmlRegisterSingletonInstance("Strata.Core", 1, 0, "Updater", updater);
+    qmlRegisterSingletonInstance("Strata.Core", 1, 0, "YouTube", youtube);
+    qmlRegisterSingletonInstance("Strata.Core", 1, 0, "Discord", discord);
+    qmlRegisterSingletonInstance("Strata.Core", 1, 0, "Notifier", notifier);
+
+    QQmlApplicationEngine engine;
+    Strata::engine() = &engine;
+    engine.addImageProvider(QStringLiteral("icon"), new IconProvider);
+    engine.addImportPath(QStringLiteral("qrc:/qml"));
+    engine.load(qEnvironmentVariableIsSet("STRATA_QML") ? QUrl::fromLocalFile(qEnvironmentVariable("STRATA_QML")) : QUrl(QStringLiteral("qrc:/qml/Main.qml")));
+    if (engine.rootObjects().isEmpty()) return 1;
+    auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());   // (null when a test file is loaded)
+
+    auto raise = [window] { if (window) { window->show(); window->raise(); window->requestActivate(); } };
+    QObject::connect(mpris, &Mpris::raiseRequested, &app, raise);
+    QObject::connect(&server, &QLocalServer::newConnection, &app, [&server, library, player, raise] {
+        QLocalSocket *c = server.nextPendingConnection();
+        QObject::connect(c, &QLocalSocket::readyRead, c, [c, library, player, raise] {
+            const QString msg = QString::fromUtf8(c->readAll());
+            raise();
+            if (msg != QLatin1String("raise")) {
+                const QStringList paths = msg.split('\n', Qt::SkipEmptyParts);
+                library->addFiles(paths);
+                QObject::connect(library, &Library::changed, player, [library, player, paths]() {
+                    QStringList ids;
+                    for (const Song &s : library->songs()) if (paths.contains(s.path)) ids << s.id;
+                    if (!ids.isEmpty()) player->playSongs(ids, 0, QStringLiteral("Opened files"));
+                }, Qt::SingleShotConnection);
+            }
+            c->deleteLater();
+        });
+    });
+    if (!files.isEmpty()) {
+        library->addFiles(files);
+        QObject::connect(library, &Library::changed, player, [library, player, files]() {
+            QStringList ids;
+            for (const Song &s : library->songs()) if (files.contains(s.path)) ids << s.id;
+            if (!ids.isEmpty()) player->playSongs(ids, 0, QStringLiteral("Opened files"));
+        }, Qt::SingleShotConnection);
+    }
+    if (prefs->value(QStringLiteral("autoUpdate")).toBool()) QTimer::singleShot(8000, updater, [updater] { updater->check(true); });
+    Q_UNUSED(lyrics); Q_UNUSED(online); Q_UNUSED(tools); Q_UNUSED(youtube); Q_UNUSED(discord); Q_UNUSED(notifier);
+    return app.exec();
+}

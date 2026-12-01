@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.strata_music</id>
+  <name>Strata Music</name>
+  <summary>Your music, in Material 3 Expressive</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <description>
+    <p>Strata Music plays the music on your computer with synced, word-by-word lyrics, gapless playback, crossfade, a 10-band equalizer and a visualizer, in a playful Material 3 Expressive design with shapes that morph and drift. It can also find and download music from YouTube Music, show what you're listening to on Discord, and follows Kernora OS's colours.</p>
+  </description>
+  <launchable type="desktop-id">strata-music.desktop</launchable>
+  <url type="homepage">https://github.com/100kbrazy-a11y/strata-music-for-kernora</url>
+  <provides><binary>strata-music</binary></provides>
+  <content_rating type="oars-1.1"/>
+</component>
