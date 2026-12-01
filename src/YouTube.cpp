@@ -1,4 +1,5 @@
 #include "YouTube.h"
+#include <QElapsedTimer>
 #include "Common.h"
 #include "Library.h"
 #include "Player.h"
@@ -168,6 +169,7 @@ void YouTube::pageFetch(int id, const QString &url, const QString &method, const
     // the page's requests go out from here: no cross-site blocking, no cookies
     QNetworkRequest req(QUrl{url});
     req.setTransferTimeout(40000);
+    req.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);   // Qt's HTTP/2 can stall against Google's servers; HTTP/1.1 is fine here
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     req.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
     req.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
@@ -181,8 +183,12 @@ void YouTube::pageFetch(int id, const QString &url, const QString &method, const
                      : method == QLatin1String("HEAD") ? m_net.head(req)
                      : m_net.sendCustomRequest(req, method.toUtf8(), body.toUtf8());
     QPointer<YouTube> self(this);
-    connect(r, &QNetworkReply::finished, this, [self, r, id] {
+    QElapsedTimer *clock = new QElapsedTimer; clock->start();
+    connect(r, &QNetworkReply::finished, this, [self, r, id, clock] {
         r->deleteLater();
+        const qint64 took = clock->elapsed(); delete clock;
+        if (self) self->addLog(QStringLiteral("[net] #%1 %2 (%3) %4 ms").arg(id).arg(r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt())
+                                   .arg(r->error() == QNetworkReply::NoError ? QStringLiteral("ok") : r->errorString()).arg(took));
         if (!self || !self->m_page) return;
         QString js;
         const int status = r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
@@ -268,11 +274,22 @@ void YouTube::radio(const QString &v, const QJSValue &callback)
         [cb](const QVariant &r, const QString &e) { QJSValue f = cb; if (f.isCallable() && Strata::engine()) f.call({Strata::engine()->toScriptValue(r), e}); });
 }
 
+void YouTube::ping(const QString &url, const QJSValue &callback)
+{
+    QJSValue cb = callback;
+    run(QStringLiteral("ping"), url, 30000,
+        [cb](const QVariant &r, const QString &e) { QJSValue f = cb; if (f.isCallable() && Strata::engine()) f.call({Strata::engine()->toScriptValue(r), e}); });
+}
+
 void YouTube::test(const QJSValue &callback)
 {
     QJSValue cb = callback;
     QPointer<YouTube> self(this);
-    run(QStringLiteral("search"), QVariantMap{{"q", "never gonna give you up"}, {"type", "song"}}, 60000, [self, cb](const QVariant &r, const QString &e) {
+    run(QStringLiteral("ping"), QStringLiteral("https://www.youtube.com/generate_204"), 30000, [self, cb](const QVariant &p, const QString &pe) {
+      if (!self) return;
+      if (!pe.isEmpty()) { Strata::call(cb, QStringLiteral("This computer can't reach youtube.com: ") + pe + QStringLiteral(". Check the internet connection, a VPN or firewall, and the date and time.")); return; }
+      Q_UNUSED(p);
+      self->run(QStringLiteral("search"), QVariantMap{{"q", "never gonna give you up"}, {"type", "song"}}, 60000, [self, cb](const QVariant &r, const QString &e) {
         if (!self) return;
         const QVariantList list = r.toList();
         if (!e.isEmpty() || list.isEmpty()) { Strata::call(cb, QStringLiteral("Search failed: ") + (e.isEmpty() ? QStringLiteral("no results") : e)); return; }
@@ -281,6 +298,7 @@ void YouTube::test(const QJSValue &callback)
             if (!e2.isEmpty()) { Strata::call(cb, QStringLiteral("Search works, but finding the audio failed: ") + e2); return; }
             Strata::call(cb, QStringLiteral("Everything works (search and audio via %1)").arg(a.toMap().value("client").toString()));
         });
+      });
     });
 }
 
@@ -450,6 +468,7 @@ void YouTube::fetchAudio(const QString &id, const QVariantMap &info, int)
         Job *j = self->job(id);
         if (!j) { file->close(); QFile::remove(tmp); return; }
         QNetworkRequest req(url);
+        req.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
         req.setTransferTimeout(60000);
         req.setHeader(QNetworkRequest::UserAgentHeader, ua.isEmpty() ? QString::fromLatin1(kUA) : ua);
         if (!origin.isEmpty()) { req.setRawHeader("Origin", origin.toUtf8()); req.setRawHeader("Referer", (origin + '/').toUtf8()); }

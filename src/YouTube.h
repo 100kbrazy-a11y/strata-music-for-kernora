@@ -57,6 +57,7 @@ public:
     Q_INVOKABLE void clearFinished();
     Q_INVOKABLE QString libraryIdFor(const QString &ytId) const;  // the song in the library made from this video, if any
     Q_INVOKABLE void playNow(const QVariantMap &track);           // download if needed, then play
+    Q_INVOKABLE void ping(const QString &url, const QJSValue &callback);   // a plain request through the page bridge (diagnostics)
     Q_INVOKABLE void test(const QJSValue &callback);              // Settings › "Test YouTube"
     Q_INVOKABLE void reset();
 

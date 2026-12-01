@@ -44,8 +44,13 @@ async function nfetch(input, init = {}) {
     body = typeof init.body === "string" ? init.body : init.body != null ? await new Response(init.body).text() : await req.clone().text();
   }
   const id = fseq++;
+  const t0 = Date.now(); const short = req.url.replace(/^https?:\/\//, "").slice(0, 70);
+  log(`#${id} ${method} ${short}`);
   return new Promise((resolve, reject) => {
-    waiting.set(id, { resolve, reject });
+    waiting.set(id, {
+      resolve: (r) => { log(`#${id} -> ${r.status} in ${Date.now() - t0} ms`); resolve(r); },
+      reject: (e) => { log(`#${id} failed: ${e.message} after ${Date.now() - t0} ms`); reject(e); },
+    });
     Android.fetch(id, req.url, method, JSON.stringify(headers), body);
   });
 }
@@ -56,6 +61,7 @@ let ytp = null;
 function client() {
   if (!ytp) {
     ytp = (async () => {
+      log("starting the YouTube client");
       Platform.load({ ...Platform.shim, eval: (data) => new Function(data.output)() });
       return await timed(Innertube.create({ fetch: nfetch, cache: new UniversalCache(false), retrieve_player: true }), 45000, "Connecting to YouTube");
     })().catch((e) => { ytp = null; throw e; });
@@ -231,7 +237,10 @@ async function radio(a) {
   return { title: "Radio", tracks: out.slice(0, 25) };
 }
 
-const FN = { audio: (a) => audio(a), search, tracks, artist: (a) => artist(a), radio };
+// a plain request through the app: tells whether the page <-> app bridge works at all
+async function ping(u) { const r = await nfetch(u); const b = await r.arrayBuffer(); return [{ status: r.status, bytes: b.byteLength }]; }
+
+const FN = { ping, audio: (a) => audio(a), search, tracks, artist: (a) => artist(a), radio };
 window.__eng = {
   run(id, fn, argJson) {
     (async () => {

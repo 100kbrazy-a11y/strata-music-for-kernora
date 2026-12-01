@@ -2,6 +2,15 @@
  "format": "Version numbers are MAJOR.MINOR.PATCH (big redesign . new features . fixes). Every update has a name. Newest first. Bump this file to ship an update: CI builds the .deb files and publishes the release linux-vX.Y.Z.",
  "releases": [
   {
+   "version": "1.0.2",
+   "name": "The YouTube Fix",
+   "date": "2026-12-01",
+   "notes": [
+    "YouTube search and downloads work again on computers where the connection to YouTube used to hang and time out.",
+    "Settings › YouTube & downloads › Test now says whether this computer can reach youtube.com at all, and the log shows every request and how long it took."
+   ]
+  },
+  {
    "version": "1.0.1",
    "name": "The Strata-Sphere Update",
    "date": "2026-12-01",
