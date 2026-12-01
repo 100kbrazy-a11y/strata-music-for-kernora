@@ -28,6 +28,7 @@
 #include "Theme.h"
 #include "Tools.h"
 #include "YouTube.h"
+#include "Sphere.h"
 
 static QString serverName() { return QStringLiteral("strata-music-") + QString::number(getuid()); }
 
@@ -87,6 +88,7 @@ int main(int argc, char *argv[])
     auto *tools = new Tools(&app);
     auto *updater = new Updater(&app);
     auto *youtube = new YouTube(&app);
+    auto *sphere = new Sphere(player, library, &app);
     auto *discord = new Discord(player, &app);
     auto *mpris = new Mpris(player, &app);
     auto *notifier = new Notifier(player, &app);
@@ -95,6 +97,7 @@ int main(int argc, char *argv[])
     qmlRegisterType<SongListModel>("Strata.Core", 1, 0, "SongList");
     qmlRegisterType<AlbumListModel>("Strata.Core", 1, 0, "AlbumList");
     qmlRegisterType<ArtistListModel>("Strata.Core", 1, 0, "ArtistList");
+    qmlRegisterType<QrItem>("Strata.Core", 1, 0, "QrCode");
     qmlRegisterSingletonInstance("Strata.Core", 1, 0, "Prefs", prefs);
     qmlRegisterSingletonInstance("Strata.Core", 1, 0, "Theme", theme);
     qmlRegisterSingletonInstance("Strata.Core", 1, 0, "Library", library);
@@ -106,6 +109,7 @@ int main(int argc, char *argv[])
     qmlRegisterSingletonInstance("Strata.Core", 1, 0, "YouTube", youtube);
     qmlRegisterSingletonInstance("Strata.Core", 1, 0, "Discord", discord);
     qmlRegisterSingletonInstance("Strata.Core", 1, 0, "Notifier", notifier);
+    qmlRegisterSingletonInstance("Strata.Core", 1, 0, "Sphere", sphere);
 
     QQmlApplicationEngine engine;
     Strata::engine() = &engine;

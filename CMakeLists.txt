@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.21)
 # the version comes from the top entry of release.json (CI passes it; local builds read it)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/release.json" RELEASE_JSON)
 string(JSON STRATA_VERSION_DEFAULT GET "${RELEASE_JSON}" releases 0 version)
-set(STRATA_VERSION "${STRATA_VERSION_DEFAULT}" CACHE STRING "Version shown in the app")
+set(STRATA_VERSION "${STRATA_VERSION_DEFAULT}")   # always the top entry of release.json
 
 project(strata-music VERSION ${STRATA_VERSION} LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
@@ -18,6 +18,7 @@ find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Widgets Qml Quick QuickControl
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET libavformat libavcodec libavutil libswresample)
 pkg_check_modules(SOUNDTOUCH REQUIRED IMPORTED_TARGET soundtouch)
+pkg_check_modules(QRENCODE REQUIRED IMPORTED_TARGET libqrencode)
 
 set(SOURCES
   src/main.cpp
@@ -34,6 +35,7 @@ set(SOURCES
   src/Integrations.cpp src/Integrations.h
   src/Tools.cpp src/Tools.h
   src/YouTube.cpp src/YouTube.h
+  src/Sphere.cpp src/Sphere.h
   src/Icons.h src/Common.h
 )
 
@@ -42,7 +44,7 @@ target_compile_definitions(strata-music PRIVATE STRATA_VERSION="${STRATA_VERSION
 target_link_libraries(strata-music PRIVATE
   Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Multimedia Qt6::Network Qt6::DBus Qt6::Svg
   Qt6::Concurrent Qt6::WebEngineCore Qt6::WebChannel
-  PkgConfig::FFMPEG PkgConfig::SOUNDTOUCH)
+  PkgConfig::FFMPEG PkgConfig::SOUNDTOUCH PkgConfig::QRENCODE)
 
 # QML, icons, the font, release notes and the YouTube engine are built into the program
 file(GLOB_RECURSE QML_FILES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} qml/*.qml qml/*.js qml/qmldir)
@@ -67,11 +69,15 @@ foreach(size 48 64 128 256 512)
 endforeach()
 
 # ---- .deb packages (cpack -G DEB): the libraries are found by dpkg-shlibdeps, the QML modules and tools are listed here
+# Kernora: the icon is painted into every Kernora colour theme on install (and again when Kernora's palettes change)
+install(FILES packaging/kernora/strata-music.svg.in DESTINATION ${CMAKE_INSTALL_DATADIR}/strata-music/kernora)
+install(PROGRAMS packaging/kernora/strata-kernora-icons DESTINATION ${CMAKE_INSTALL_DATADIR}/strata-music/kernora)
+
 set(CPACK_PACKAGE_NAME "strata-music")
 set(CPACK_PACKAGE_VERSION "${STRATA_VERSION}")
 set(CPACK_PACKAGE_CONTACT "Strata Music <noreply@github.com>")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Music player in Material 3 Expressive for Kernora OS and Debian")
-set(CPACK_DEBIAN_PACKAGE_DESCRIPTION "Music player in Material 3 Expressive for Kernora OS and Debian\n Synced word-by-word lyrics, gapless playback, crossfade, equalizer,\n visualizer, YouTube Music search and downloads, music packs, Discord\n status and media keys, with shapes that morph and drift.")
+set(CPACK_DEBIAN_PACKAGE_DESCRIPTION "Music player in Material 3 Expressive for Kernora OS and Debian\n Synced word-by-word lyrics, gapless playback, crossfade, equalizer,\n visualizer, YouTube Music search and downloads, music packs, Discord\n status and media keys, with shapes that morph and drift. Strata Sphere\n pairs it with Strata on Android by QR code: play this computer from your\n phone, move songs between them and sync music both ways.")
 set(CPACK_DEBIAN_PACKAGE_SECTION "sound")
 set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/100kbrazy-a11y/strata-music-for-kernora")
 
@@ -79,5 +85,7 @@ set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
 set(STRATA_EXTRA_DEPENDS "qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-templates, qml6-module-qtquick-window, qml6-module-qtquick-layouts, qml6-module-qtquick-dialogs, qml6-module-qtqml-workerscript, qml6-module-qtcore, libqt6webenginecore6-bin, ffmpeg, libarchive-tools" CACHE STRING "Packages the app needs at run time that dpkg-shlibdeps can't see")
 set(CPACK_DEBIAN_PACKAGE_DEPENDS "${STRATA_EXTRA_DEPENDS}")
+set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA "${CMAKE_CURRENT_SOURCE_DIR}/packaging/kernora/postinst;${CMAKE_CURRENT_SOURCE_DIR}/packaging/kernora/prerm;${CMAKE_CURRENT_SOURCE_DIR}/packaging/kernora/triggers")
+set(CPACK_DEBIAN_PACKAGE_CONTROL_STRICT_PERMISSION TRUE)
 set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "pkexec, fonts-noto-core, xdg-desktop-portal")
 include(CPack)

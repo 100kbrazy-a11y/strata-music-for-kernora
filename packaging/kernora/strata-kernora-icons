@@ -1,0 +1,40 @@
+#!/bin/sh
+# Paints Strata Music's icon in each Kernora colour theme: Kernora's circle in the theme's light primaryContainer with
+# Strata's cookie and note in onPrimaryContainer, the same way Kernora draws its own apps. Runs when the package is
+# installed and again whenever Kernora's palettes change (a dpkg trigger), so a new accent colour gets it too.
+# "remove" takes the icons back out.
+set -e
+TEMPLATE=/usr/share/strata-music/kernora/strata-music.svg.in
+PALETTES=/usr/share/kernora/palettes
+ICONS=/usr/share/icons
+
+role() {   # role <palette file> <key>: the [md3-light] value, as RRGGBB
+    awk -v want="$2" '
+        /^\[/ { inside = ($0 == "[md3-light]"); next }
+        inside { split($0, kv, "="); k = kv[1]; gsub(/[ \t]/, "", k); if (k == want) { v = kv[2]; gsub(/[ \t#\r]/, "", v); print v; exit } }
+    ' "$1"
+}
+
+refresh() { command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -f "$1" 2>/dev/null || true; }
+
+for theme in "$ICONS"/Kernora "$ICONS"/Kernora-*; do
+    [ -f "$theme/index.theme" ] || continue
+    dest="$theme/scalable/apps/strata-music.svg"
+    if [ "$1" = "remove" ]; then
+        rm -f "$dest"; refresh "$theme"; continue
+    fi
+    name=$(basename "$theme")
+    colour=$(printf '%s' "${name#Kernora}" | sed 's/^-//')
+    [ -n "$colour" ] || colour=kernora
+    palette="$PALETTES/$colour.conf"
+    [ -f "$palette" ] || palette="$PALETTES/kernora.conf"
+    [ -f "$palette" ] || continue
+    container=$(role "$palette" primaryContainer)
+    ink=$(role "$palette" onPrimaryContainer)
+    case "$container$ink" in *[!0-9A-Fa-f]*|"") continue ;; esac
+    [ ${#container} -eq 6 ] && [ ${#ink} -eq 6 ] || continue
+    mkdir -p "$theme/scalable/apps"
+    sed -e "s/@CONTAINER@/$container/g" -e "s/@INK@/$ink/g" "$TEMPLATE" > "$dest.tmp" && mv -f "$dest.tmp" "$dest"
+    refresh "$theme"
+done
+exit 0

@@ -92,9 +92,10 @@ Item {
             IconButton { icon: "favorite"; iconFill: Player.current.liked === true; tint: Player.current.liked ? Style.c.primary : Style.c.onSurfaceVariant; size: 40; onClicked: Library.toggleLike(Player.currentId); tip: "Favorite"; anchors.verticalCenter: parent.verticalCenter }
             IconButton { visible: root.width > 700; icon: "lyrics"; size: 40; tip: "Lyrics"; anchors.verticalCenter: parent.verticalCenter
                 onClicked: { fullPlayer.page = "lyrics"; root.openPlayer() } }
+            IconButton { icon: Sphere.activePhone !== "" ? "mobile_sound" : "devices"; size: 40; toggle: true; selected: Sphere.activePhone !== ""; tip: Sphere.activePhone !== "" ? "Connected to " + Sphere.activePhone : "Strata Sphere: pair your phone"; onClicked: dialogs.sphere(); anchors.verticalCenter: parent.verticalCenter }
             IconButton { icon: "queue_music"; size: 40; toggle: true; selected: app.queueOpen; tip: "Up Next"; onClicked: root.openQueue(); anchors.verticalCenter: parent.verticalCenter }
             Item {
-                visible: root.width > 900
+                visible: root.width > 1100
                 width: 140; height: 40
                 anchors.verticalCenter: parent.verticalCenter
                 IconButton { id: volIcon; icon: Player.volume === 0 ? "volume_off" : Player.volume < 0.5 ? "volume_down" : "volume_up"; size: 40; anchors.verticalCenter: parent.verticalCenter

@@ -16,6 +16,24 @@ sudo apt install ./strata-music_1.0.0_amd64.deb
 
 After that, Strata updates itself (Settings › Updates), asking for your password like any other system update.
 
+## Strata Sphere (1.0.1)
+
+Pair Strata on Android with your computer: press the devices button on the player bar (or Settings › Strata Sphere),
+then scan the QR code from the phone (Settings › Strata Sphere › Pair with a computer). After that the phone can:
+
+- play this computer like Spotify Connect: play, pause, skip, seek, volume, shuffle, repeat, any song or playlist
+- move the song that's playing to the phone or to the computer, carrying on from the same second
+- download songs from the computer, or send its own songs here (they land in `~/Music/Strata Music/From your phone`)
+
+It runs on your own network only (port 8737, with a UDP beacon on 8738), and only paired phones get in. Forget a phone
+in Settings and it's out.
+
+## Installing on Kernora
+
+Download `strata-music_<version>_amd64.deb` (or `_arm64`) from Releases and open it, or run
+`sudo apt install ./strata-music_*.deb`. apt pulls in everything it needs, Strata shows up in the app menu, and on
+Kernora its icon is drawn in your Kernora colour, in Kernora's round app shape, and follows it when you change colour.
+
 ## What's in it
 
 - **Library:** folders that update by themselves, songs, albums, artists (with photos), favorites, playlists you can

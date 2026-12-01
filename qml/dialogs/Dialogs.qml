@@ -362,4 +362,8 @@ Item {
                 text: (Library.folders.length ? "Strata is reading your Music folder now. " : "") + "Add more folders with Add Music, drop songs or music packs on the window, or find something new in Search & Download. Colours follow " + (Theme.kernora ? "Kernora" : "your desktop") + " (or the album cover — see Settings › Look)." }
         }
     }
+
+    // Strata Sphere: pair a phone
+    function sphere() { sphereDlg.open() }
+    SphereDialog { id: sphereDlg }
 }

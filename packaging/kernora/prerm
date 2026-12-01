@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+case "$1" in
+    remove|deconfigure) /usr/share/strata-music/kernora/strata-kernora-icons remove || true ;;
+esac
+exit 0

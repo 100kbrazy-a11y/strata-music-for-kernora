@@ -255,6 +255,7 @@ B.ApplicationWindow {
     // ---------------------------------------------------------------- messages from everywhere
     Connections { target: Player; function onToast(t) { app.toast(t) } }
     Connections { target: Library; function onMessage(t) { app.toast(t) } }
+    Connections { target: Sphere; function onMessage(t) { app.toast(t) } function onPaired(n) { app.toast((n || "Your phone") + " is paired") } }
     Connections { target: Online; function onMessage(t) { app.toast(t) } }
     Connections { target: Tools; function onMessage(t) { app.toast(t) } }
     Connections { target: YouTube; function onMessage(t) { app.toast(t) } }
@@ -297,7 +298,7 @@ B.ApplicationWindow {
         property int step: 0
         readonly property var steps: ["home", "songs", "albums", "artists", "favorites", "recent", "playlists", "search", "youtube", "downloads", "replay", "duplicates",
             "album", "artist", "playlist", "settings:look", "settings:player", "settings:visualizer", "settings:lyrics", "settings:playback", "settings:library",
-            "settings:downloads", "settings:discord", "settings:desktop", "settings:updates", "play", "player:now", "player:lyrics", "player:artist", "queue", "menu", "dialogs", "quit"]
+            "settings:downloads", "settings:sphere", "settings:discord", "settings:desktop", "settings:updates", "play", "player:now", "player:lyrics", "player:artist", "queue", "menu", "dialogs", "sphere", "quit"]
         interval: 700
         repeat: true
         running: typeof strataTour !== "undefined" && strataTour
@@ -313,6 +314,7 @@ B.ApplicationWindow {
             if (s.indexOf("player:") === 0) { app.playerOpen = true; fullPlayer.page = s.slice(7); return }
             if (s === "queue") { fullPlayer.queueShown = true; return }
             if (s === "menu") { app.playerOpen = false; var ids = Library.idsOf("all"); app.songMenu(ids.slice(0, 1), 100, 100, {}); return }
+            if (s === "sphere") { dialogs.sphere(); return }
             if (s === "dialogs") { menu.close(); dialogs.addMusic(); dialogs.editInfo(Library.idsOf("all").slice(0, 1)); dialogs.smartPlaylist(null); return }
             app.go(s)
         }

@@ -7,6 +7,9 @@ Prefs::Prefs(QObject *parent) : QQmlPropertyMap(this, parent), m_store(QStringLi
 {
     s_prefs = this;
     m_defaults = {
+        {"sphereEnabled", true},         // Strata Sphere: phones on the same Wi-Fi can pair and play here
+        {"spherePhones", "[]"},
+        {"sphereId", ""},
         // look
         {"colorSource", "system"},       // system (Kernora / KDE accent), cover, custom
         {"customColor", "#7f5af0"},

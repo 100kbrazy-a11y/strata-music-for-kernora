@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+case "$1" in
+    configure|triggered)
+        /usr/share/strata-music/kernora/strata-kernora-icons || true
+        command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q /usr/share/applications || true
+        command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -f /usr/share/icons/hicolor 2>/dev/null || true
+        # Plasma (Kernora's desktop) rebuilds its app menu when this cache is refreshed
+        command -v kbuildsycoca6 >/dev/null 2>&1 && for u in $(loginctl list-users --no-legend 2>/dev/null | awk '{print $2}'); do
+            runuser -u "$u" -- kbuildsycoca6 --noincremental >/dev/null 2>&1 || true; done || true
+        ;;
+esac
+exit 0

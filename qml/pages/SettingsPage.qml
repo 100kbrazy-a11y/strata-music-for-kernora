@@ -15,6 +15,7 @@ Item {
         { key: "playback", icon: "equalizer", text: "Playback & sound", tint: "primary" },
         { key: "library", icon: "library_music", text: "Library", tint: "secondary" },
         { key: "downloads", icon: "download", text: "YouTube & downloads", tint: "error" },
+        { key: "sphere", icon: "devices", text: "Strata Sphere", tint: "tertiary" },
         { key: "discord", icon: "forum", text: "Discord", tint: "primary" },
         { key: "desktop", icon: "keyboard", text: "Desktop & shortcuts", tint: "secondary" },
         { key: "updates", icon: "update", text: "Updates & what's new", tint: "tertiary" }
@@ -58,7 +59,7 @@ Item {
         Loader {
             id: body
             anchors.fill: parent
-            source: "settings/" + ({ look: "LookSettings", player: "PlayerSettings", visualizer: "VisualizerSettings", lyrics: "LyricsSettings", playback: "PlaybackSettings", library: "LibrarySettings", downloads: "DownloadSettings", discord: "DiscordSettings", desktop: "DesktopSettings", updates: "UpdateSettings" })[page.page] + ".qml"
+            source: "settings/" + ({ look: "LookSettings", player: "PlayerSettings", visualizer: "VisualizerSettings", lyrics: "LyricsSettings", playback: "PlaybackSettings", library: "LibrarySettings", downloads: "DownloadSettings", discord: "DiscordSettings", sphere: "SphereSettings", desktop: "DesktopSettings", updates: "UpdateSettings" })[page.page] + ".qml"
         }
     }
 }
