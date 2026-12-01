@@ -29,6 +29,7 @@
 #include "Tools.h"
 #include "YouTube.h"
 #include "Sphere.h"
+#include "Momentum.h"
 
 static QString serverName() { return QStringLiteral("strata-music-") + QString::number(getuid()); }
 
@@ -119,6 +120,8 @@ int main(int argc, char *argv[])
     engine.load(qEnvironmentVariableIsSet("STRATA_QML") ? QUrl::fromLocalFile(qEnvironmentVariable("STRATA_QML")) : QUrl(QStringLiteral("qrc:/qml/Main.qml")));
     if (engine.rootObjects().isEmpty()) return 1;
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());   // (null when a test file is loaded)
+
+    if (window) new Momentum(window);   // wheel scrolling with momentum
 
     auto raise = [window] { if (window) { window->show(); window->raise(); window->requestActivate(); } };
     QObject::connect(mpris, &Mpris::raiseRequested, &app, raise);

@@ -152,6 +152,29 @@ void Online::findMissingCovers()
     }
 }
 
+void Online::findCoversFor(const QStringList &songIds)
+{
+    QPointer<Online> self(this);
+    for (const QString &id : songIds) {
+        const Song *s = Library::instance()->song(id);
+        if (!s || !s->cover.isEmpty()) continue;
+        const QString album = s->album.isEmpty() ? s->title : s->album;
+        coverUrl(s->artist, album, s->title, [self, id](QString url) {
+            if (!self || url.isEmpty()) return;
+            QNetworkReply *r = self->m_net.get(Strata::request(QUrl(url), 30000));
+            connect(r, &QNetworkReply::finished, self, [r, id] {
+                r->deleteLater();
+                if (r->error() != QNetworkReply::NoError) return;
+                const Song *s = Library::instance()->song(id);
+                if (!s || !s->cover.isEmpty()) return;      // a cover arrived meanwhile (from the phone, say): keep it
+                QStringList all = Library::instance()->idsOf(QStringLiteral("album:") + s->albumKey());
+                if (all.isEmpty()) all << id;
+                Library::instance()->setCoverData(all, r->readAll());
+            });
+        });
+    }
+}
+
 void Online::findGenres()
 {
     QStringList ids;

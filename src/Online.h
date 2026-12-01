@@ -20,6 +20,7 @@ public:
     Q_INVOKABLE void useCover(const QStringList &songIds, const QString &url, const QJSValue &done = QJSValue());
     Q_INVOKABLE void infoSearch(const QString &title, const QString &artist, const QJSValue &callback);    // [{title, artist, album, albumArtist, year, genre, track, cover}]
     Q_INVOKABLE void findMissingCovers();
+    void findCoversFor(const QStringList &songIds);      // the same, quietly: for songs that just arrived (from a phone, a download)
     Q_INVOKABLE void findGenres();
     Q_INVOKABLE void artistPicture(const QString &name, const QJSValue &callback);                         // "https://…" or ""
     void coverUrl(const QString &artist, const QString &album, const QString &title, std::function<void(QString)> done);

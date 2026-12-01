@@ -3,6 +3,7 @@
 #include "Library.h"
 #include "Prefs.h"
 #include "Decoder.h"
+#include "Online.h"
 #include <QRegularExpression>
 #include <QTcpSocket>
 #include <QFile>
@@ -431,6 +432,19 @@ void Sphere::handle(QTcpSocket *s, Conn *c)
         sendFile(s, f, {}, "image/jpeg");
         return;
     }
+    if (p.startsWith("/coverup/") && m == "POST") {
+        const QString id = QString::fromUtf8(p.mid(9));
+        const Song *song = m_library->song(id);
+        if (!song) { reply(s, 404, R"({"error":"missing"})"); return; }
+        QByteArray img = c->tmp ? (c->tmp->flush(), c->tmp->seek(0), c->tmp->readAll()) : c->body;
+        if (!img.isEmpty() && song->cover.isEmpty()) {
+            QStringList all = m_library->idsOf(QStringLiteral("album:") + song->albumKey());
+            if (all.isEmpty()) all << id;
+            m_library->setCoverData(all, img);
+        }
+        replyJson(s, QVariantMap{{"ok", true}});
+        return;
+    }
     if (p == "/upload" && m == "POST") { finishUpload(s, c); return; }
     reply(s, 404, R"({"error":"what"})");
 }
@@ -462,6 +476,8 @@ void Sphere::finishUpload(QTcpSocket *s, Conn *c)
                      {"albumArtist", info.albumArtist}, {"year", info.year}, {"genre", info.genre}, {"track", info.track}};
     const QString id = m_library->addDownloaded(dest, meta, info.cover);
     replyJson(s, QVariantMap{{"id", id}});
+    if (const Song *added = m_library->song(id); added && added->cover.isEmpty())
+        QTimer::singleShot(4000, this, [id] { if (Online *o = Online::instance()) o->findCoversFor({id}); });   // gives the phone's own cover a moment to arrive first
     if (q.queryItemValue("play") == "1") {                 // "Play on computer" from the phone: carry on from the same second
         const double at = q.queryItemValue("at").toDouble();
         m_player->playSongs({id}, 0, tr("From your phone"));
