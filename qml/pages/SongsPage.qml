@@ -127,19 +127,7 @@ Item {
             onSelect: (mods) => page.toggleSelect(index, mods)
             onMenu: (x, y) => app.songMenu(page.selCount > 0 && page.selection[model.songId] ? page.selectedIds() : [model.songId], x, y, { context: page.title })
         }
-        Loader {
-            active: songs.count === 0 && page.filterText === "" && !Library.scanning
-            anchors.centerIn: parent
-            anchors.verticalCenterOffset: 60
-            sourceComponent: EmptyState {
-                icon: page.icon
-                title: page.source === "favorites" ? "No favorites yet" : "No songs here yet"
-                text: page.emptyText
-                buttonText: page.source === "all" ? "Add Music" : ""
-                buttonIcon: "add"
-                onAction: dialogs.addMusic()
-            }
-        }
+
         LoadingIndicator { anchors.centerIn: parent; visible: songs.count === 0 && Library.scanning; size: 64; contained: true }
     }
 
@@ -160,6 +148,19 @@ Item {
             IconButton { icon: "play_arrow"; iconFill: true; tint: Style.c.onPrimaryContainer; tip: "Play"; onClicked: { Player.playSongs(page.selectedIds(), 0, page.title); page.clearSelection() } }
             IconButton { icon: "playlist_add"; tint: Style.c.onPrimaryContainer; tip: "Add to playlist"; onClicked: { var p = mapToItem(null, 0, height); menu.show(app.playlistItems(page.selectedIds()), p.x, p.y, app.contentItem) } }
             IconButton { icon: "more_vert"; tint: Style.c.onPrimaryContainer; onClicked: { var p = mapToItem(null, 0, height); app.songMenu(page.selectedIds(), p.x, p.y, { context: page.title }) } }
+        }
+    }
+    Loader {
+        active: songs.count === 0 && page.filterText === "" && !Library.scanning
+        anchors.centerIn: parent
+        anchors.verticalCenterOffset: 60
+        sourceComponent: EmptyState {
+            icon: page.icon
+            title: page.source === "favorites" ? "No favorites yet" : "No songs here yet"
+            text: page.emptyText
+            buttonText: page.source === "all" ? "Add Music" : ""
+            buttonIcon: "add"
+            onAction: dialogs.addMusic()
         }
     }
 }

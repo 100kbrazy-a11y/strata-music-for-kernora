@@ -9,11 +9,10 @@ for i in 1 2 3; do
 done
 mkdir -p "$HOME/.config/strata-music"
 printf '[General]\nfirstRun=false\n' > "$HOME/.config/strata-music/strata-music.conf"
-timeout 60 "$BIN" > "$HOME/log.txt" 2>&1 &
-PID=$!
-sleep 25
-kill $PID 2>/dev/null; wait $PID 2>/dev/null
-cat "$HOME/log.txt" | grep -v "EOI missing" | head -80
+timeout 90 "$BIN" --tour > "$HOME/log.txt" 2>&1
+echo "exit code $?"
+grep -v "EOI missing" "$HOME/log.txt" | head -120
+grep -q "tour: quit" "$HOME/log.txt" || { echo "::error::The page tour didn't finish"; exit 1; }
 if grep -qE "failed to load component|unavailable|ReferenceError|TypeError|SyntaxError|is not a type|Cannot assign|Invalid property" "$HOME/log.txt"; then
   echo "::error::QML problems at start-up"; exit 1
 fi

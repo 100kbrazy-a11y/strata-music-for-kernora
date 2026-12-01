@@ -6,6 +6,7 @@
 
 #include <QRandomGenerator>
 #include <QFile>
+#include <QCoreApplication>
 #include <algorithm>
 #include <array>
 
@@ -75,9 +76,10 @@ Player::Player(Library *lib, QObject *parent) : QObject(parent), m_lib(lib)
     connect(m_lib, &Library::songUpdated, this, [this](const QString &id) { if (id == m_currentId) setCurrent(id); });
     connect(m_lib, &Library::likesChanged, this, [this] { if (!m_currentId.isEmpty()) setCurrent(m_currentId); });
     if (Prefs::get("resumeLast").toBool()) QTimer::singleShot(1200, this, &Player::restoreState);
+    connect(qApp, &QCoreApplication::aboutToQuit, this, [this] { countListen(); saveState(); });
 }
 
-Player::~Player() { saveState(); }
+Player::~Player() = default;
 
 Player *Player::instance() { return s_player; }
 

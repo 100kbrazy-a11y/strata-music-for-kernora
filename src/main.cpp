@@ -46,13 +46,14 @@ int main(int argc, char *argv[])
     args.addHelpOption();
     args.addVersionOption();
     args.addOption({QStringLiteral("restarted"), QStringLiteral("Started again after an update.")});
+    args.addOption({QStringLiteral("tour"), QStringLiteral("Open every page once and quit (used by the build checks).")});
     args.addPositionalArgument(QStringLiteral("files"), QStringLiteral("Songs, folders or music packs to add and play."));
     args.process(app);
     QStringList files;
     for (const QString &f : args.positionalArguments()) files << (QFileInfo::exists(f) ? QFileInfo(f).absoluteFilePath() : f);
 
     // one Strata at a time: a second start hands its files to the first and leaves
-    {
+    if (!args.isSet(QStringLiteral("tour"))) {
         QLocalSocket probe;
         probe.connectToServer(serverName());
         if (probe.waitForConnected(400)) {
@@ -108,6 +109,7 @@ int main(int argc, char *argv[])
 
     QQmlApplicationEngine engine;
     Strata::engine() = &engine;
+    engine.rootContext()->setContextProperty(QStringLiteral("strataTour"), args.isSet(QStringLiteral("tour")));
     engine.addImageProvider(QStringLiteral("icon"), new IconProvider);
     engine.addImportPath(QStringLiteral("qrc:/qml"));
     engine.load(qEnvironmentVariableIsSet("STRATA_QML") ? QUrl::fromLocalFile(qEnvironmentVariable("STRATA_QML")) : QUrl(QStringLiteral("qrc:/qml/Main.qml")));

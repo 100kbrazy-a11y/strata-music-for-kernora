@@ -50,10 +50,11 @@ Item {
                 onMenu: (x, y) => app.songMenu(Library.idsOf("album:" + model.albumKey), x, y, { title: model.title, context: model.title, inAlbum: true })
             }
         }
-        Loader {
-            active: albums.count === 0 && !Library.scanning
-            anchors.centerIn: parent
-            sourceComponent: EmptyState { icon: "album"; shape: "flower"; title: "No albums yet"; text: "Albums appear as you add music."; buttonText: "Add Music"; buttonIcon: "add"; onAction: dialogs.addMusic() }
-        }
+
+    }
+    Loader {
+        active: albums.count === 0 && !Library.scanning
+        anchors.centerIn: parent
+        sourceComponent: EmptyState { icon: "album"; shape: "flower"; title: "No albums yet"; text: "Albums appear as you add music."; buttonText: "Add Music"; buttonIcon: "add"; onAction: dialogs.addMusic() }
     }
 }

@@ -58,7 +58,7 @@ Item {
                         columns: 2; spacing: 6
                         Repeater { model: (page.info.covers || []).slice(0, 4); Cover { width: 70; height: 70; source: modelData; shape: index % 3 === 0 ? "cookie9" : "squircle" } }
                     }
-                    Cover { visible: (page.info.covers || []).length > 0 && (page.info.covers || []).length < 4; anchors.centerIn: parent; width: 150; height: 150; source: (page.info.covers || [""])[0]; shape: "squircle" }
+                    Cover { visible: (page.info.covers || []).length > 0 && (page.info.covers || []).length < 4; anchors.centerIn: parent; width: 150; height: 150; source: (page.info.covers || [])[0] || ""; shape: "squircle" }
                     Icon { visible: (page.info.covers || []).length === 0; anchors.centerIn: parent; name: page.smart ? "wand_stars" : "queue_music"; fill: true; size: 72; color: page.smart ? Style.c.onTertiaryContainer : Style.c.onPrimaryContainer }
                 }
                 Column {
@@ -114,16 +114,17 @@ Item {
                 }
             }
         }
-        Loader {
-            active: songs.count === 0
-            anchors.centerIn: parent; anchors.verticalCenterOffset: 120
-            sourceComponent: EmptyState {
-                icon: page.smart ? "wand_stars" : "playlist_add"
-                shape: "clover4"
-                title: page.smart ? "No songs match yet" : "This playlist is empty"
-                text: page.smart ? "Songs appear here by themselves when they match the rules." : "Right-click songs and choose Add to Playlist, or drag them onto the playlist in the sidebar."
-            }
-        }
+
     }
     IconButton { x: 28; y: 28; icon: "arrow_back"; kind: "tonal"; size: 44; visible: app.pageDepth > 1; onClicked: app.back() }
+    Loader {
+        active: songs.count === 0
+        anchors.centerIn: parent; anchors.verticalCenterOffset: 120
+        sourceComponent: EmptyState {
+            icon: page.smart ? "wand_stars" : "playlist_add"
+            shape: "clover4"
+            title: page.smart ? "No songs match yet" : "This playlist is empty"
+            text: page.smart ? "Songs appear here by themselves when they match the rules." : "Right-click songs and choose Add to Playlist, or drag them onto the playlist in the sidebar."
+        }
+    }
 }

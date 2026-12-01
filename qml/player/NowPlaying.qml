@@ -101,9 +101,9 @@ Item {
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: 8
-            Chip { text: Player.speed === 1 ? "1×" : Player.speed.toFixed(2) + "×"; icon: "speed"; filter: false; selected: Player.speed !== 1; onClicked: { var p = mapToItem(null, 0, height); speedPop.openAt(p.x, p.y) } }
-            Chip { text: Player.sleepAtEnd ? "End of song" : Player.sleepMinutesLeft ? Player.sleepMinutesLeft + " min" : "Sleep"; icon: "bedtime"; filter: false; selected: Player.sleepAtEnd || Player.sleepMinutesLeft > 0; onClicked: { var p = mapToItem(null, 0, height); menu.show(dialogs.sleepItems(), p.x, p.y, app.contentItem) } }
-            Chip { text: Prefs.eqOn ? Prefs.eqPreset : "EQ"; icon: "equalizer"; filter: false; selected: Prefs.eqOn; onClicked: { var p = mapToItem(null, 0, height); menu.show(Player.eqPresets().map(function(e) { return { text: e.name, checked: Prefs.eqOn && Prefs.eqPreset === e.name, run: function() { Prefs.eqPreset = e.name; Prefs.eqGains = e.gains; Prefs.eqOn = e.name !== "Flat" } } }).concat([{ separator: true }, { text: "Turn off", icon: "close", run: function() { Prefs.eqOn = false } }]), p.x, p.y, app.contentItem) } }
+            Chip { cs: root.cs; text: Player.speed === 1 ? "1×" : Player.speed.toFixed(2) + "×"; icon: "speed"; filter: false; selected: Player.speed !== 1; onClicked: { var p = mapToItem(null, 0, height); speedPop.openAt(p.x, p.y) } }
+            Chip { cs: root.cs; text: Player.sleepAtEnd ? "End of song" : Player.sleepMinutesLeft ? Player.sleepMinutesLeft + " min" : "Sleep"; icon: "bedtime"; filter: false; selected: Player.sleepAtEnd || Player.sleepMinutesLeft > 0; onClicked: { var p = mapToItem(null, 0, height); menu.show(dialogs.sleepItems(), p.x, p.y, app.contentItem) } }
+            Chip { cs: root.cs; text: Prefs.eqOn ? Prefs.eqPreset : "EQ"; icon: "equalizer"; filter: false; selected: Prefs.eqOn; onClicked: { var p = mapToItem(null, 0, height); menu.show(Player.eqPresets().map(function(e) { return { text: e.name, checked: Prefs.eqOn && Prefs.eqPreset === e.name, run: function() { Prefs.eqPreset = e.name; Prefs.eqGains = e.gains; Prefs.eqOn = e.name !== "Flat" } } }).concat([{ separator: true }, { text: "Turn off", icon: "close", run: function() { Prefs.eqOn = false } }]), p.x, p.y, app.contentItem) } }
             Item {
                 width: 200; height: 40
                 Icon { id: vi; name: Player.volume === 0 ? "volume_off" : "volume_up"; color: root.cs.onSurfaceVariant; anchors.verticalCenter: parent.verticalCenter }
@@ -126,6 +126,6 @@ Item {
         IconButton { anchors.right: parent.right; anchors.rightMargin: 12; y: 12; icon: "close"; size: 36; tint: root.cs.onSurfaceVariant; onClicked: speedPop.opacity = 0 }
         MSlider { x: 24; y: 56; width: parent.width - 48; from: 0.5; to: 2; stepSize: 0.05; value: Player.speed; activeColor: root.cs.primary; inactiveColor: root.cs.secondaryContainer; valueText: Player.speed.toFixed(2) + "×"; onMoved: (v) => Player.speed = v }
         Row { x: 24; y: 106; spacing: 6
-            Repeater { model: [0.75, 1, 1.25, 1.5]; Chip { text: modelData + "×"; selected: Math.abs(Player.speed - modelData) < 0.01; onClicked: Player.speed = modelData } } }
+            Repeater { model: [0.75, 1, 1.25, 1.5]; Chip { cs: root.cs; text: modelData + "×"; selected: Math.abs(Player.speed - modelData) < 0.01; onClicked: Player.speed = modelData } } }
     }
 }

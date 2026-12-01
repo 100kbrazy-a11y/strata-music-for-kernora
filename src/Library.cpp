@@ -18,6 +18,7 @@
 #include <QtConcurrent>
 #include <QRandomGenerator>
 #include <QProcess>
+#include <QCoreApplication>
 #include <algorithm>
 #include <numeric>
 #include <QRegularExpression>
@@ -127,6 +128,8 @@ Library::Library(QObject *parent) : QObject(parent)
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this] { m_watchTimer.start(); });
     load();
     QTimer::singleShot(800, this, &Library::rescan);
+    // anything not saved yet is saved when the app closes
+    connect(qApp, &QCoreApplication::aboutToQuit, this, [this] { if (m_saveTimer.isActive()) { m_saveTimer.stop(); saveNow(); } });
 }
 
 Library *Library::instance() { return s_instance; }

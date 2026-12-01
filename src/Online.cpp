@@ -225,11 +225,34 @@ void Online::artistPicture(const QString &name, const QJSValue &callback)
     const QString file = dir + '/' + QString::fromLatin1(QCryptographicHash::hash(name.toLower().toUtf8(), QCryptographicHash::Sha1).toHex().left(20)) + QStringLiteral(".jpg");
     if (QFile::exists(file)) { Strata::call(cb, file); return; }
     if (m_artistPics.contains(name)) { Strata::call(cb, QString()); return; }   // looked before, nothing found
+    // Deezer allows about 50 requests in 5 seconds: big libraries ask one artist at a time
+    if (!m_picTimer) {
+        m_picTimer = new QTimer(this);
+        m_picTimer->setInterval(150);
+        connect(m_picTimer, &QTimer::timeout, this, [this] {
+            if (m_picQueue.isEmpty()) { m_picTimer->stop(); return; }
+            const auto job = m_picQueue.takeFirst();
+            fetchArtistPicture(job.first, job.second);
+        });
+    }
+    for (const auto &j : m_picQueue) if (j.first == name) { m_picWaiters[name] << cb; return; }
+    m_picQueue << qMakePair(name, cb);
+    if (!m_picTimer->isActive()) m_picTimer->start();
+}
+
+void Online::fetchArtistPicture(const QString &name, const QJSValue &first)
+{
+    QList<QJSValue> waiting = m_picWaiters.take(name);
+    waiting.prepend(first);
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/strata-music/artists");
+    const QString file = dir + '/' + QString::fromLatin1(QCryptographicHash::hash(name.toLower().toUtf8(), QCryptographicHash::Sha1).toHex().left(20)) + QStringLiteral(".jpg");
+    auto cb = std::make_shared<QList<QJSValue>>(waiting);
+    auto callAll = [cb](const QString &v) { for (const QJSValue &f : *cb) Strata::call(f, v); };
     QUrl dz(QStringLiteral("https://api.deezer.com/search/artist"));
     QUrlQuery dq; dq.addQueryItem("q", name); dq.addQueryItem("limit", "1");
     dz.setQuery(dq);
     QPointer<Online> self(this);
-    getJson(dz, [self, name, cb, dir, file](const QByteArray &d, bool) {
+    getJson(dz, [self, name, callAll, dir, file](const QByteArray &d, bool) {
         if (!self) return;
         const QJsonArray a = QJsonDocument::fromJson(d).object().value("data").toArray();
         QString url;
@@ -237,16 +260,16 @@ void Online::artistPicture(const QString &name, const QJSValue &callback)
         // Deezer's stand-in picture for artists without one has this in its address
         if (url.contains(QLatin1String("/artist//"))) url.clear();
         self->m_artistPics[name] = url;
-        if (url.isEmpty()) { Strata::call(cb, QString()); return; }
+        if (url.isEmpty()) { callAll(QString()); return; }
         QNetworkReply *r = self->m_net.get(Strata::request(QUrl(url), 30000));
-        QObject::connect(r, &QNetworkReply::finished, self, [r, cb, dir, file] {
+        QObject::connect(r, &QNetworkReply::finished, self, [r, callAll, dir, file] {
             r->deleteLater();
             const QByteArray data = r->readAll();
-            if (r->error() != QNetworkReply::NoError || data.isEmpty()) { Strata::call(cb, QString()); return; }
+            if (r->error() != QNetworkReply::NoError || data.isEmpty()) { callAll(QString()); return; }
             QDir().mkpath(dir);
             QFile f(file);
             if (f.open(QIODevice::WriteOnly)) { f.write(data); f.close(); }
-            Strata::call(cb, file);
+            callAll(file);
         });
     });
 }

@@ -290,4 +290,31 @@ B.ApplicationWindow {
         if (Prefs.firstRun) { Prefs.firstRun = false; welcomeTimer.start() }
     }
     Timer { id: welcomeTimer; interval: 700; onTriggered: dialogs.welcome() }
+
+    // the build checks: open every page, every settings page and the player once, then quit
+    Timer {
+        id: tour
+        property int step: 0
+        readonly property var steps: ["home", "songs", "albums", "artists", "favorites", "recent", "playlists", "search", "youtube", "downloads", "replay", "duplicates",
+            "album", "artist", "playlist", "settings:look", "settings:player", "settings:visualizer", "settings:lyrics", "settings:playback", "settings:library",
+            "settings:downloads", "settings:discord", "settings:desktop", "settings:updates", "play", "player:now", "player:lyrics", "player:artist", "queue", "menu", "dialogs", "quit"]
+        interval: 700
+        repeat: true
+        running: typeof strataTour !== "undefined" && strataTour
+        onTriggered: {
+            var s = steps[step++]
+            console.log("tour:", s)
+            if (s === "quit") { Qt.quit(); return }
+            if (s.indexOf("settings:") === 0) { app.go("settings", { page: s.slice(9) }); return }
+            if (s === "album") { var a = Library.albumCount ? Library.idsOf("all") : []; if (a.length) app.openAlbum(Library.get(a[0]).albumKey); return }
+            if (s === "artist") { var b = Library.idsOf("all"); if (b.length) app.openArtist(Library.get(b[0]).artistKey); return }
+            if (s === "playlist") { var id = Library.createPlaylist("Tour", Library.idsOf("all")); app.openPlaylist(id); return }
+            if (s === "play") { Player.playSongs(Library.idsOf("all"), 0, "Tour"); return }
+            if (s.indexOf("player:") === 0) { app.playerOpen = true; fullPlayer.page = s.slice(7); return }
+            if (s === "queue") { fullPlayer.queueShown = true; return }
+            if (s === "menu") { app.playerOpen = false; var ids = Library.idsOf("all"); app.songMenu(ids.slice(0, 1), 100, 100, {}); return }
+            if (s === "dialogs") { menu.close(); dialogs.addMusic(); dialogs.editInfo(Library.idsOf("all").slice(0, 1)); dialogs.smartPlaylist(null); return }
+            app.go(s)
+        }
+    }
 }

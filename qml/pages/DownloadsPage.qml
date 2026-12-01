@@ -51,10 +51,11 @@ Item {
                 IconButton { visible: modelData.state !== "done"; icon: "close"; tip: "Cancel"; onClicked: YouTube.cancel(modelData.id) }
             }
         }
-        Loader {
-            active: YouTube.downloads.length === 0
-            anchors.centerIn: parent
-            sourceComponent: EmptyState { icon: "download"; shape: "clover8"; title: "Nothing downloading"; text: "Find music in Search & Download."; buttonText: YouTube.available ? "Search & Download" : ""; buttonIcon: "travel_explore"; onAction: app.go("youtube") }
-        }
+
+    }
+    Loader {
+        active: YouTube.downloads.length === 0
+        anchors.centerIn: parent
+        sourceComponent: EmptyState { icon: "download"; shape: "clover8"; title: "Nothing downloading"; text: "Find music in Search & Download."; buttonText: YouTube.available ? "Search & Download" : ""; buttonIcon: "travel_explore"; onAction: app.go("youtube") }
     }
 }

@@ -6,6 +6,7 @@
 #include <QNetworkAccessManager>
 #include <QHash>
 #include <functional>
+#include <QTimer>
 
 class Online : public QObject {
     Q_OBJECT
@@ -34,6 +35,10 @@ private:
     void getJson(const QUrl &url, std::function<void(const QByteArray &, bool ok)> done);
     void setBusy(const QString &t) { m_busyText = t; emit busyChanged(); }
     QNetworkAccessManager m_net;
+    void fetchArtistPicture(const QString &name, const QJSValue &first);
     QHash<QString, QString> m_coverUrls, m_artistPics;
+    QTimer *m_picTimer = nullptr;
+    QList<QPair<QString, QJSValue>> m_picQueue;
+    QHash<QString, QList<QJSValue>> m_picWaiters;
     QString m_busyText;
 };

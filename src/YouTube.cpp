@@ -118,10 +118,11 @@ void YouTube::tearDown(const QString &why)
     const auto waiters = m_readyWaiters;
     m_readyWaiters.clear();
     for (const auto &w : waiters) w(why);
-    if (m_page) { m_page->deleteLater(); m_page = nullptr; }
-    if (m_channel) { m_channel->deleteLater(); m_channel = nullptr; }
+    // the page has to go before its profile (QtWebEngine crashes otherwise)
+    if (m_page) { m_page->setWebChannel(nullptr); delete m_page; m_page = nullptr; }
+    if (m_channel) { delete m_channel; m_channel = nullptr; }
     if (m_bridge) { m_bridge->deleteLater(); m_bridge = nullptr; }
-    if (m_profile) { m_profile->deleteLater(); m_profile = nullptr; }
+    if (m_profile) { delete m_profile; m_profile = nullptr; }
     m_ready = false;
     m_startTimeout.stop();
     emit openChanged();
