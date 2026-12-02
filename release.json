@@ -2,6 +2,15 @@
  "format": "Version numbers are MAJOR.MINOR.PATCH (big redesign . new features . fixes). Every update has a name. Newest first. Bump this file to ship an update: CI builds the .deb files and publishes the release linux-vX.Y.Z.",
  "releases": [
   {
+   "version": "1.0.5",
+   "name": "The Connection Fix",
+   "date": "2026-12-02",
+   "notes": [
+    "Phone can't pair? Strata Sphere now opens its ports in ufw or firewalld when you install, and Settings › Strata Sphere has an \"Allow it\" button that does it any time.",
+    "Phones on another network can connect through Tailscale, ZeroTier or WireGuard: the computer's VPN address now shows up for pairing."
+   ]
+  },
+  {
    "version": "1.0.4",
    "name": "The Arch Update",
    "date": "2026-12-02",

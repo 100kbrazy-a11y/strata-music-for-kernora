@@ -13,6 +13,7 @@
 #include <QJsonObject>
 #include <QJsonArray>
 #include <QNetworkInterface>
+#include <QProcess>
 #include <QHostInfo>
 #include <QDateTime>
 #include <QUrl>
@@ -119,6 +120,18 @@ void Sphere::start()
     emit pairChanged();
 }
 
+void Sphere::openFirewall()
+{
+    auto *p = new QProcess(this);
+    connect(p, &QProcess::finished, this, [this, p](int code, QProcess::ExitStatus) {
+        const QString out = QString::fromUtf8(p->readAllStandardOutput()).trimmed();
+        emit message(code == 0 ? (out.isEmpty() ? tr("Done") : out) : tr("Couldn't change the firewall (it needs your password)"));
+        p->deleteLater();
+    });
+    connect(p, &QProcess::errorOccurred, this, [this, p](QProcess::ProcessError) { emit message(tr("Couldn't change the firewall")); p->deleteLater(); });
+    p->start(QStringLiteral("pkexec"), {QStringLiteral("/usr/share/strata-music/kernora/strata-sphere-firewall")});
+}
+
 void Sphere::stop()
 {
     m_server.close();
@@ -135,7 +148,8 @@ QStringList Sphere::addresses() const
     for (const QNetworkInterface &i : QNetworkInterface::allInterfaces()) {
         const auto f = i.flags();
         if (!(f & QNetworkInterface::IsUp) || !(f & QNetworkInterface::IsRunning) || (f & QNetworkInterface::IsLoopBack)) continue;
-        if (i.type() == QNetworkInterface::Virtual || i.name().startsWith("docker") || i.name().startsWith("veth") || i.name().startsWith("br-")) continue;
+        const bool overlay = i.name().startsWith("tailscale") || i.name().startsWith("zt") || i.name().startsWith("wg");   // VPNs that reach the phone from anywhere
+        if ((i.type() == QNetworkInterface::Virtual && !overlay) || i.name().startsWith("docker") || i.name().startsWith("veth") || i.name().startsWith("br-")) continue;
         for (const QNetworkAddressEntry &e : i.addressEntries()) {
             const QHostAddress a = e.ip();
             if (a.protocol() == QAbstractSocket::IPv4Protocol && isLocal(a)) out << a.toString();

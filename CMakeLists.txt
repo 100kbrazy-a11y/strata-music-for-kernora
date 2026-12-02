@@ -71,7 +71,7 @@ endforeach()
 # ---- .deb packages (cpack -G DEB): the libraries are found by dpkg-shlibdeps, the QML modules and tools are listed here
 # Kernora: the icon is painted into every Kernora colour theme on install (and again when Kernora's palettes change)
 install(FILES packaging/kernora/strata-music.svg.in DESTINATION ${CMAKE_INSTALL_DATADIR}/strata-music/kernora)
-install(PROGRAMS packaging/kernora/strata-kernora-icons DESTINATION ${CMAKE_INSTALL_DATADIR}/strata-music/kernora)
+install(PROGRAMS packaging/kernora/strata-kernora-icons packaging/kernora/strata-sphere-firewall DESTINATION ${CMAKE_INSTALL_DATADIR}/strata-music/kernora)
 
 set(CPACK_PACKAGE_NAME "strata-music")
 set(CPACK_PACKAGE_VERSION "${STRATA_VERSION}")

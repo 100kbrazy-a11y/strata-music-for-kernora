@@ -131,7 +131,7 @@ MDialog {
                 }
             }
             MText { width: parent.width; wrapMode: Text.Wrap; role: "bodySmall"; color: Style.c.onSurfaceVariant
-                text: "Both need to be on the same Wi-Fi. The code changes every few minutes and works once." }
+                text: "Same Wi-Fi works with no setup; for another network, use Tailscale on both. If the phone can't connect, Settings › Strata Sphere › Allow it opens the firewall. The code changes every few minutes and works once." }
             Row {
                 spacing: 8
                 MButton { text: "Done"; onClicked: root.close() }

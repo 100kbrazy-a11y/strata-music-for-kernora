@@ -44,6 +44,7 @@ public:
     QString activePhone() const;
 
     Q_INVOKABLE void newCode();
+    Q_INVOKABLE void openFirewall();
     Q_INVOKABLE void forget(const QString &key);
 
 signals:

@@ -10,6 +10,8 @@ Page {
             MSwitch { checked: Sphere.enabled; onToggled: (on) => Sphere.enabled = on } }
         SettingRow { title: "Pair a phone"; help: "Shows a QR code to scan with Strata on Android"; icon: "qr_code_2"
             MButton { text: "Show code"; icon: "qr_code_2"; kind: "tonal"; enabled: Sphere.listening; onClicked: dialogs.sphere() } }
+        SettingRow { title: "Phone can't connect?"; help: "Lets your phone through this computer's firewall (ufw or firewalld). Asks for your password"; icon: "shield"
+            MButton { text: "Allow it"; icon: "shield"; kind: "tonal"; onClicked: Sphere.openFirewall() } }
     }
     SectionTitle { text: "Paired phones" }
     SettingGroup {
@@ -25,5 +27,5 @@ Page {
         }
     }
     MText { width: parent.width; wrapMode: Text.Wrap; role: "bodyMedium"; color: Style.c.onSurfaceVariant
-        text: "Strata Sphere only talks to devices on your own network, and only to phones you've paired. Songs sent from your phone land in “" + Library.downloadDir + "/From your phone”." }
+        text: "Strata Sphere only talks to devices on your own network or your own VPN (Tailscale, ZeroTier, WireGuard), and only to phones you've paired. For a phone that isn't on the same Wi-Fi, install Tailscale on both and type this computer's Tailscale address on the phone. Songs sent from your phone land in “" + Library.downloadDir + "/From your phone”." }
 }

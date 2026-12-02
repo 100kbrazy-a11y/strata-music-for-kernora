@@ -1,0 +1,13 @@
+#!/bin/sh
+# Lets your phone reach Strata Sphere through the computer's firewall: TCP 8737 (the connection) and UDP 8738 (finding the
+# computer). Only does anything when ufw or firewalld is running; run as root (the app asks for permission with pkexec).
+PORT=8737; BEACON=8738
+done=0
+if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: active"; then
+    ufw allow $PORT/tcp >/dev/null 2>&1; ufw allow $BEACON/udp >/dev/null 2>&1; done=1; echo "ufw: opened $PORT/tcp and $BEACON/udp"
+fi
+if command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then
+    firewall-cmd --permanent --add-port=$PORT/tcp --add-port=$BEACON/udp >/dev/null 2>&1; firewall-cmd --reload >/dev/null 2>&1; done=1; echo "firewalld: opened $PORT/tcp and $BEACON/udp"
+fi
+[ $done = 1 ] || echo "No ufw or firewalld is running, nothing to change"
+exit 0
