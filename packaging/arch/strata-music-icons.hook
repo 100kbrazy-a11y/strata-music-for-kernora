@@ -1,0 +1,12 @@
+# Repaints the Kernora-themed app icon whenever Kernora's palette or icon themes change
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/share/kernora/palettes/*
+Target = usr/share/icons/Kernora*
+
+[Action]
+Description = Painting the Strata Music icon in Kernora's colours
+When = PostTransaction
+Exec = /usr/share/strata-music/kernora/strata-kernora-icons

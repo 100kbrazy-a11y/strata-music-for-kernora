@@ -1,0 +1,34 @@
+# Maintainer: Strata Music
+# Builds Strata Music from this checkout (packaging/arch/ inside the repo). CI uses it to make the .pkg.tar.zst on the
+# releases page; you can also run `makepkg -si` in this folder on Arch, CachyOS, EndeavourOS or Manjaro.
+_src=${STRATA_SRC:-$(cd "$startdir/../.." && pwd)}
+pkgname=strata-music
+pkgver=$(sed -n 's/.*"version": *"\([0-9.]*\)".*/\1/p' "$_src/release.json" | head -n1)
+pkgrel=1
+pkgdesc='Music player in Material 3 Expressive: synced lyrics, YouTube Music, Strata Sphere phone pairing'
+arch=('x86_64')
+url='https://github.com/100kbrazy-a11y/strata-music-for-kernora'
+license=('custom')
+depends=('qt6-base' 'qt6-declarative' 'qt6-multimedia' 'qt6-multimedia-ffmpeg' 'qt6-svg' 'qt6-webengine' 'qt6-webchannel'
+         'ffmpeg' 'soundtouch' 'qrencode' 'libarchive' 'hicolor-icon-theme')
+makedepends=('cmake' 'ninja' 'pkgconf' 'nodejs' 'npm')
+optdepends=('polkit: let the app ask for permission when it needs it'
+            'noto-fonts: the font the design is made for'
+            'xdg-desktop-portal: file pickers outside KDE')
+install=strata-music.install
+options=('!debug')
+
+build() {
+  rm -rf "$srcdir/tree"; mkdir -p "$srcdir/tree"
+  cp -a "$_src"/. "$srcdir/tree/"; rm -rf "$srcdir/tree/build" "$srcdir/tree/.git"
+  cd "$srcdir/tree"
+  (cd engine && npm ci --no-audit --no-fund && npx vite build)
+  cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build build
+}
+
+package() {
+  cd "$srcdir/tree"
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 packaging/arch/strata-music-icons.hook "$pkgdir/usr/share/libalpm/hooks/strata-music-icons.hook"
+}

@@ -1,6 +1,7 @@
-# Builds Strata Music for Kernora OS / Debian 13 as .deb packages for Intel/AMD (amd64) and ARM (arm64), checks that the
+# Builds Strata Music for Kernora OS / Debian 13 as .deb packages for Intel/AMD (amd64) and ARM (arm64), and for Arch / CachyOS
+# as a .pkg.tar.zst (x86_64), checks that the
 # app starts, and publishes the release named by the top entry of release.json (tag linux-vX.Y.Z) when it's new.
-name: Build .deb
+name: Build packages
 
 on:
   push:
@@ -54,8 +55,36 @@ jobs:
           name: deb-${{ matrix.arch }}
           path: build/*.deb
 
+  arch:
+    runs-on: ubuntu-24.04
+    container: archlinux:latest
+    steps:
+      - name: Tools and libraries
+        run: |
+          pacman -Syu --noconfirm --needed base-devel git cmake ninja nodejs npm jq sudo \
+            qt6-base qt6-declarative qt6-multimedia qt6-multimedia-ffmpeg qt6-svg qt6-webengine qt6-webchannel \
+            ffmpeg soundtouch qrencode libarchive hicolor-icon-theme
+      - uses: actions/checkout@v4
+      - name: Build the package
+        run: |
+          useradd -m builder
+          cp -a "$GITHUB_WORKSPACE" /home/builder/src
+          chown -R builder /home/builder/src
+          cd /home/builder/src/packaging/arch
+          sudo -u builder makepkg -f --nodeps --noconfirm
+          ls -la *.pkg.tar.zst
+      - name: Install it and check that the app starts
+        run: |
+          pacman -U --noconfirm /home/builder/src/packaging/arch/strata-music-*.pkg.tar.zst
+          pacman -Ql strata-music | head -30
+          cd /home/builder/src && scripts/smoke.sh /usr/bin/strata-music
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arch-x86_64
+          path: /home/builder/src/packaging/arch/strata-music-*.pkg.tar.zst
+
   release:
-    needs: build
+    needs: [build, arch]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -71,11 +100,28 @@ jobs:
           NAME=$(jq -r '.releases[0].name' release.json)
           TAG="linux-v$V"
           ls -la debs
+          jq -r '.releases[0].notes[] | "- " + .' release.json > notes.md
+          cat >> notes.md <<EOT
+
+          ## Install
+
+          **Arch Linux / CachyOS / EndeavourOS / Manjaro** (Intel/AMD): paste this in a terminal
+
+          \`\`\`
+          sudo pacman -U https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/strata-music-${V}-1-x86_64.pkg.tar.zst
+          \`\`\`
+
+          **Kernora OS / Debian 13 / Ubuntu**: download the \`.deb\` for your computer (\`amd64\` for Intel/AMD, \`arm64\` for ARM) and open it, or paste
+
+          \`\`\`
+          sudo apt install ./strata-music_${V}_amd64.deb
+          \`\`\`
+          EOT
+          sed -i 's/^          //' notes.md
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "$TAG already exists: updating its files"
-            gh release upload "$TAG" debs/*.deb --clobber
+            echo "$TAG already exists: updating its files and notes"
+            gh release upload "$TAG" debs/* --clobber
+            gh release edit "$TAG" --notes-file notes.md
             exit 0
           fi
-          jq -r '.releases[0].notes[] | "- " + .' release.json > notes.md
-          printf '\n**Install:** download the `.deb` for your computer (`amd64` for Intel/AMD, `arm64` for ARM) and open it, or run `sudo apt install ./strata-music_%s_amd64.deb`.\n' "$V" >> notes.md
-          gh release create "$TAG" debs/*.deb --title "Strata Music $V — $NAME" --notes-file notes.md --target "$GITHUB_SHA"
+          gh release create "$TAG" debs/* --title "Strata Music $V — $NAME" --notes-file notes.md --target "$GITHUB_SHA"
