@@ -447,13 +447,28 @@ void YouTube::startJob(const QString &id)
 }
 
 /** yt-dlp downloads the best audio stream into the cache, then finishJob tags it and files it like before */
-void YouTube::startJobDlp(const QString &id)
+/** browsers on this computer whose YouTube sign-in yt-dlp can borrow when YouTube asks to "confirm you're not a bot" */
+static QStringList browsersHere()
+{
+    const QString h = QDir::homePath();
+    QStringList out;
+    const QList<QPair<QString, QString>> all = {{"firefox", "/.mozilla/firefox"}, {"chrome", "/.config/google-chrome"}, {"chromium", "/.config/chromium"},
+        {"brave", "/.config/BraveSoftware/Brave-Browser"}, {"vivaldi", "/.config/vivaldi"}, {"opera", "/.config/opera"}, {"edge", "/.config/microsoft-edge"},
+        {"firefox:" + h + "/.var/app/org.mozilla.firefox/.mozilla/firefox", "/.var/app/org.mozilla.firefox/.mozilla/firefox"},
+        {"firefox:" + h + "/.zen", "/.zen"}, {"firefox:" + h + "/.librewolf", "/.librewolf"}};
+    for (const auto &b : all) if (QFileInfo::exists(h + b.second)) out << b.first;
+    return out;
+}
+
+void YouTube::startJobDlp(const QString &id, int browser)
 {
     Job *j = job(id);
     if (!j) return;
     const QString tmpDir = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/strata-music/downloads");
     QDir().mkpath(tmpDir);
     QStringList args = YtDlp::instance()->baseArgs();
+    const QStringList browsers = browsersHere();
+    if (browser >= 0 && browser < browsers.size()) args << "--cookies-from-browser" << browsers[browser];
     args << "--no-simulate" << "--newline" << "--progress"
          << "--progress-template" << "download:PROGRESS %(progress.downloaded_bytes)s %(progress.total_bytes,progress.total_bytes_estimate)s"
          << "--print" << "before_dl:META\t%(ext)s\t%(title)s\t%(artist,creator,uploader)s\t%(album)s\t%(thumbnail)s"
@@ -485,7 +500,7 @@ void YouTube::startJobDlp(const QString &id)
             else if (!l.isEmpty()) *errs += l + '\n';
         }
     });
-    connect(p, &QProcess::finished, this, [self, p, id, info, file, errs](int code, QProcess::ExitStatus st) {
+    connect(p, &QProcess::finished, this, [self, p, id, info, file, errs, browser, browsers](int code, QProcess::ExitStatus st) {
         p->deleteLater();
         if (!self) return;
         Job *j = self->job(id);
@@ -493,6 +508,12 @@ void YouTube::startJobDlp(const QString &id)
         if (st != QProcess::NormalExit || code != 0 || file->isEmpty() || !QFile::exists(*file)) {
             const QString e = errs->trimmed().section('\n', -1).remove(QRegularExpression(QStringLiteral("^ERROR:\\s*(\\[[^\\]]*\\]\\s*)?(\\S+:\\s*)?")));
             self->addLog(QStringLiteral("yt-dlp: ") + errs->trimmed().right(600));
+            // YouTube wants a signed-in browser: try each one on this computer before giving up on yt-dlp
+            if ((errs->contains(QLatin1String("not a bot")) || errs->contains(QLatin1String("Sign in"))) && browser + 1 < browsers.size()) {
+                self->addLog(QStringLiteral("YouTube asked to sign in: using ") + browsers[browser + 1].section(':', 0, 0) + QStringLiteral("'s YouTube sign-in"));
+                self->startJobDlp(id, browser + 1);
+                return;
+            }
             self->addLog(QStringLiteral("Trying the built-in downloader"));
             j->dlpError = e;
             self->startJobEngine(id);

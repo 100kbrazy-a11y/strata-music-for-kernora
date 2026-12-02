@@ -107,6 +107,6 @@ private:
     };
     QList<Job> m_jobs;
     Job *job(const QString &id);
-    void startJobDlp(const QString &id);
+    void startJobDlp(const QString &id, int browser = -1);
     void startJobEngine(const QString &id);
 };

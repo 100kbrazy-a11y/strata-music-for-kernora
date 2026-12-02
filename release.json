@@ -6,7 +6,8 @@
    "name": "The Download Fix",
    "date": "2026-12-02",
    "notes": [
-    "YouTube Music downloads work again. Strata now downloads with yt-dlp, which keeps up with YouTube's changes, and fetches its own up-to-date copy (and Deno, which it needs) the first time you download. The old way is still there as a fallback."
+    "YouTube Music downloads work again. Strata now downloads with yt-dlp, which keeps up with YouTube's changes, and fetches its own up-to-date copy (and Deno, which it needs) the first time you download. The old way is still there as a fallback.",
+    "If YouTube asks to confirm you're not a bot, Strata uses your browser's YouTube sign-in (Firefox, Chrome, Chromium, Brave, Vivaldi, Zen and others) automatically."
    ]
   },
   {
