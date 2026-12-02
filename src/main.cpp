@@ -29,6 +29,7 @@
 #include "Tools.h"
 #include "YouTube.h"
 #include "YtDlp.h"
+#include "SpectrumView.h"
 #include <QTimer>
 #include "Sphere.h"
 #include "Momentum.h"
@@ -102,6 +103,7 @@ int main(int argc, char *argv[])
     qmlRegisterType<AlbumListModel>("Strata.Core", 1, 0, "AlbumList");
     qmlRegisterType<ArtistListModel>("Strata.Core", 1, 0, "ArtistList");
     qmlRegisterType<QrItem>("Strata.Core", 1, 0, "QrCode");
+    qmlRegisterType<SpectrumView>("Strata.Core", 1, 0, "SpectrumView");
     qmlRegisterSingletonInstance("Strata.Core", 1, 0, "Prefs", prefs);
     qmlRegisterSingletonInstance("Strata.Core", 1, 0, "Theme", theme);
     qmlRegisterSingletonInstance("Strata.Core", 1, 0, "Library", library);

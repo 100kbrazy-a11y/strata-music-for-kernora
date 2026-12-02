@@ -21,7 +21,12 @@ Item {
     enabled: shown
     Behavior on reveal { NumberAnimation { duration: Style.ms(520); easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut } }
     onShownChanged: { if (shown) { page = Prefs.startPage; forceActiveFocus() } }
-    Binding { target: Player; property: "spectrumActive"; value: root.shown && Prefs.showVisualizer && root.page === "now" }
+    // the page you've landed on, once the slide has finished: heavy work (the visualizer's audio analysis, the artist's
+    // info) starts and stops on this, never at the start of a swipe, so the slide itself has the whole frame to itself
+    property string settledPage: page
+    onPageChanged: settleTimer.restart()
+    Timer { id: settleTimer; interval: Style.motion ? 420 : 0; onTriggered: root.settledPage = root.page }
+    Binding { target: Player; property: "spectrumActive"; value: root.shown && Prefs.showVisualizer && (root.settledPage === "now" || root.page === "now") }
 
     Keys.onLeftPressed: page = pageList[Math.max(0, pageIndex - 1)]
     Keys.onRightPressed: page = pageList[Math.min(pageList.length - 1, pageIndex + 1)]
@@ -58,12 +63,15 @@ Item {
                 GradientStop { position: 1; color: Style.alpha(root.cs.surface, 0.8) } } }
             Season { anchors.fill: parent }
             Visualizer {
-                visible: Prefs.showVisualizer && root.page === "now"
+                // fades with the page instead of popping; fully hidden (and not painting) anywhere else
+                property real show: Prefs.showVisualizer && root.page === "now" && root.shown ? 1 : 0
+                Behavior on show { NumberAnimation { duration: Style.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeInOut } }
+                visible: show > 0.01
                 anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
                 anchors.leftMargin: 24; anchors.rightMargin: 24
                 height: parent.height * Prefs.vizHeight
                 cs: root.cs
-                opacity: 0.55
+                opacity: 0.55 * show
             }
         }
 
@@ -116,7 +124,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 16
                             Cover { width: 300; height: 300; source: Player.current.cover || ""; shape: Prefs.coverShape; tint: root.cs.primaryContainer; onTint: root.cs.onPrimaryContainer
-                                RotationAnimation on rotation { from: 0; to: 360; duration: 30000; loops: Animation.Infinite; running: Player.playing && Prefs.spinCover && Style.motion && root.shown } }
+                                RotationAnimation on rotation { from: 0; to: 360; duration: 30000; loops: Animation.Infinite; running: Player.playing && Prefs.spinCover && Style.motion && root.shown && root.page === "lyrics" } }
                             MText { width: parent.width; text: Player.current.title || ""; role: "headlineSmall"; color: root.cs.onSurface; wrapMode: Text.Wrap; maximumLineCount: 2 }
                             MText { width: parent.width; text: Player.current.artist || ""; role: "titleMedium"; color: root.cs.primary }
                             MiniControls { cs: root.cs }
@@ -134,7 +142,7 @@ Item {
                 }
                 Item {   // ---- artist
                     width: pagesArea.width; height: pagesArea.height
-                    ArtistPane { anchors.fill: parent; cs: root.cs; active: root.page === "artist" && root.shown }
+                    ArtistPane { anchors.fill: parent; cs: root.cs; active: root.shown && root.page === "artist"; settled: root.shown && root.settledPage === "artist" }
                 }
             }
             // two-finger sideways swipes (and Shift + wheel) move between pages; the page follows the fingers

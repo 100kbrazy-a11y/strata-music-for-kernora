@@ -43,10 +43,25 @@ B.ApplicationWindow {
         if (key === "songs") { p.source = "all"; p.title = "Songs" }
         return p
     }
+    // Top-level tabs are built once and kept: switching between them used to destroy the page you left and build the
+    // new one from scratch (every cover, every row) on each click. Kept pages also remember where you'd scrolled.
+    readonly property var keepAlive: ["home", "songs", "albums", "artists", "favorites", "recent", "playlists", "youtube", "downloads", "replay", "settings"]
+    property var kept: ({})
+    function keptPage(key) {
+        if (kept[key]) return kept[key]
+        var c = Qt.createComponent(pages[key])
+        if (c.status !== Component.Ready) { console.warn(c.errorString()); return null }
+        var o = c.createObject(pageCache, propsFor(key))
+        if (o) { o.visible = false; kept[key] = o }
+        return o
+    }
     function go(key, extra) {
         section = key
         playerOpen = false
-        stack.replace(null, pages[key], propsFor(key, extra), B.StackView.Immediate)
+        var reuse = keepAlive.indexOf(key) >= 0 && (!extra || Object.keys(extra).length === 0)
+        var item = reuse ? keptPage(key) : null
+        if (item) stack.replace(null, item, {}, B.StackView.Immediate)
+        else stack.replace(null, pages[key], propsFor(key, extra), B.StackView.Immediate)
         stack.currentItem.forceActiveFocus()
     }
     function open(key, extra) {
@@ -151,6 +166,7 @@ B.ApplicationWindow {
         clip: true
         Behavior on color { ColorAnimation { duration: Style.ms(400); easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeInOut } }
 
+        Item { id: pageCache; visible: false }   // where kept tab pages wait while another tab is showing
         B.StackView {
             id: stack
             anchors.fill: parent

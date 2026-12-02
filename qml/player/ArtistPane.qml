@@ -6,11 +6,18 @@ import "../components"
 Item {
     id: root
     property var cs: Theme.cover
-    property bool active: false
+    property bool active: false      // on screen (or sliding in)
+    property bool settled: false     // landed on: safe to do the heavy lookup now
     readonly property string name: Player.current.artistKey || ""
-    readonly property var info: active && name ? Library.artistInfo(name) : ({})
+    // looked up once per artist, after the slide has finished, and kept when you leave (it used to be thrown away and
+    // rebuilt on every visit, scanning the whole library at the start of each swipe)
+    property var info: ({})
+    property string infoFor: ""
+    function refresh() { if (name && infoFor !== name) { info = Library.artistInfo(name); infoFor = name } }
+    onSettledChanged: if (settled) Qt.callLater(refresh)
+    Connections { target: Library; function onChanged() { root.infoFor = ""; if (root.settled) Qt.callLater(root.refresh) } }
     property string pic: ""
-    onNameChanged: { pic = ""; if (name) Online.artistPicture(name, function(p) { if (Player.current.artistKey === root.name) root.pic = p }) }
+    onNameChanged: { if (settled) Qt.callLater(refresh); pic = ""; if (name) Online.artistPicture(name, function(p) { if (Player.current.artistKey === root.name) root.pic = p }) }
     Component.onCompleted: if (name) Online.artistPicture(name, function(p) { root.pic = p })
     Row {
         anchors.fill: parent

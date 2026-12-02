@@ -34,7 +34,7 @@ set(SOURCES
   src/Online.cpp src/Online.h
   src/Integrations.cpp src/Integrations.h
   src/Tools.cpp src/Tools.h
-  src/YouTube.cpp src/YtDlp.cpp src/YouTube.h
+  src/YouTube.cpp src/YtDlp.cpp src/SpectrumView.cpp src/SpectrumView.h src/YouTube.h
   src/Sphere.cpp src/Sphere.h
   src/Icons.h src/Common.h
 )
