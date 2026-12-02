@@ -24,11 +24,11 @@ Item {
         shape: root.round ? "circle" : root.baseShape
         shapeTo: root.hoverShape
         morph: mouse.containsMouse && Style.motion ? 1 : 0
-        Behavior on morph { SpringAnimation { spring: 3; damping: 0.3; epsilon: 0.005 } }
+        Behavior on morph { enabled: Style.motion; SpringAnimation { spring: Style.springSlow.s; damping: Style.springSlow.d; epsilon: 0.005 } }
         source: root.cover
         color: Style.c.secondaryContainer
         scale: mouse.pressed ? 0.96 : 1
-        Behavior on scale { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.002 } }
+        Behavior on scale { enabled: Style.motion; SpringAnimation { spring: Style.springFast.s; damping: Style.springFast.d; epsilon: 0.002 } }
         Icon { visible: !art.loaded; anchors.centerIn: parent; name: root.round ? "artist" : "album"; fill: true; size: root.width * 0.34; color: Style.c.onSecondaryContainer }
     }
     Item {
@@ -38,8 +38,8 @@ Item {
         y: root.width - height - 8
         opacity: mouse.containsMouse ? 1 : 0
         scale: mouse.containsMouse ? 1 : 0.5
-        Behavior on opacity { NumberAnimation { duration: Style.fast } }
-        Behavior on scale { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.002 } }
+        Behavior on opacity { NumberAnimation { duration: Style.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut } }
+        Behavior on scale { enabled: Style.motion; SpringAnimation { spring: Style.springFast.s; damping: Style.springFast.d; epsilon: 0.002 } }
         PlayButton { anchors.fill: parent; size: 52; playing: false; onClicked: root.play() }
     }
     Column {

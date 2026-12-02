@@ -18,7 +18,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: mouse.pressed ? 6 : 8
-        Behavior on radius { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.2 } }
+        Behavior on radius { enabled: Style.motion; SpringAnimation { spring: Style.springFast.s; damping: Style.springFast.d; epsilon: 0.2 } }
         color: root.selected ? root.cs.secondaryContainer : "transparent"
         border.width: root.selected ? 0 : 1
         border.color: root.cs.outlineVariant

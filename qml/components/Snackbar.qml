@@ -16,7 +16,7 @@ Item {
         timer.restart()
         opacity = 1
     }
-    Behavior on opacity { NumberAnimation { duration: Style.fast } }
+    Behavior on opacity { NumberAnimation { duration: Style.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut } }
     transform: Translate { y: root.opacity < 1 ? (1 - root.opacity) * 20 : 0 }
     Timer { id: timer; interval: 3800; onTriggered: root.opacity = 0 }
     Rectangle {

@@ -18,10 +18,10 @@ Item {
         shapeTo: "cookie9"
         morph: root.playing ? 1 : 0
         color: root.color
-        Behavior on morph { SpringAnimation { spring: 3.5; damping: 0.28; epsilon: 0.005 } }
-        Behavior on color { ColorAnimation { duration: 500 } }
+        Behavior on morph { enabled: Style.motion; SpringAnimation { spring: Style.springSlow.s; damping: Style.springSlow.d; epsilon: 0.005 } }
+        Behavior on color { ColorAnimation { duration: Style.ms(500); easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeInOut } }
         scale: mouse.pressed ? 0.88 : mouse.containsMouse ? 1.05 : 1
-        Behavior on scale { SpringAnimation { spring: 6; damping: 0.28; epsilon: 0.002 } }
+        Behavior on scale { enabled: Style.motion; SpringAnimation { spring: Style.springFast.s; damping: Style.springFast.d; epsilon: 0.002 } }
         RotationAnimation on rotation { from: 0; to: 360; duration: 16000; loops: Animation.Infinite; running: root.playing && Style.motion }
     }
     Icon {
@@ -31,7 +31,7 @@ Item {
         size: root.size * 0.5
         color: root.iconColor
         scale: mouse.pressed ? 0.9 : 1
-        Behavior on scale { SpringAnimation { spring: 6; damping: 0.3; epsilon: 0.002 } }
+        Behavior on scale { enabled: Style.motion; SpringAnimation { spring: Style.springFast.s; damping: Style.springFast.d; epsilon: 0.002 } }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.clicked() }
 }

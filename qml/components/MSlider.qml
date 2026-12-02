@@ -54,7 +54,7 @@ Item {
         x: root.handleX - width / 2
         anchors.verticalCenter: parent.verticalCenter
         color: root.activeColor
-        Behavior on width { NumberAnimation { duration: 120 } }
+        Behavior on width { NumberAnimation { duration: Style.ms(120); easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeInOut } }
     }
     Rectangle {   // value label while dragging
         visible: root.valueText !== "" && mouse.pressed

@@ -25,8 +25,8 @@ Item {
         radius: height / 2
         color: Style.c.secondaryContainer
         opacity: root.active ? 1 : 0
-        Behavior on width { SpringAnimation { spring: 4.5; damping: 0.32; epsilon: 0.5 } }
-        Behavior on opacity { NumberAnimation { duration: Style.fast } }
+        Behavior on width { enabled: Style.motion; SpringAnimation { spring: Style.springSpatial.s; damping: Style.springSpatial.d; epsilon: 0.5 } }
+        Behavior on opacity { NumberAnimation { duration: Style.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut } }
     }
     Rectangle {
         anchors.fill: pill

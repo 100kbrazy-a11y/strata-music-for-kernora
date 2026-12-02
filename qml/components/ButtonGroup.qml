@@ -24,8 +24,8 @@ Row {
             readonly property color fill: sel ? root.cs.secondary : root.cs.secondaryContainer
             property real rl: sel || m.pressed || first ? height / 2 : 8
             property real rr: sel || m.pressed || last ? height / 2 : 8
-            Behavior on rl { SpringAnimation { spring: 5; damping: 0.32; epsilon: 0.2 } }
-            Behavior on rr { SpringAnimation { spring: 5; damping: 0.32; epsilon: 0.2 } }
+            Behavior on rl { enabled: Style.motion; SpringAnimation { spring: Style.springFast.s; damping: Style.springFast.d; epsilon: 0.2 } }
+            Behavior on rr { enabled: Style.motion; SpringAnimation { spring: Style.springFast.s; damping: Style.springFast.d; epsilon: 0.2 } }
             Item { width: parent.width / 2; height: parent.height; clip: true
                 Rectangle { width: seg.width; height: seg.height; radius: seg.rl; color: seg.fill; Behavior on color { ColorAnimation { duration: Style.fast } } } }
             Item { x: parent.width / 2; width: parent.width / 2; height: parent.height; clip: true

@@ -44,7 +44,7 @@ Item {
                     shape: "squircle"
                     shapeTo: Style.shapeFor(modelData.name)
                     morph: m.containsMouse && Style.motion ? 1 : 0
-                    Behavior on morph { SpringAnimation { spring: 3; damping: 0.3; epsilon: 0.005 } }
+                    Behavior on morph { enabled: Style.motion; SpringAnimation { spring: Style.springSlow.s; damping: Style.springSlow.d; epsilon: 0.005 } }
                     color: modelData.smart ? Style.c.tertiaryContainer : Style.c.secondaryContainer
                     source: modelData.covers.length > 0 && modelData.covers.length < 4 ? modelData.covers[0] : ""
                     Grid {

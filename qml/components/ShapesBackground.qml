@@ -40,7 +40,7 @@ Item {
             shapeTo: Style.playful[(index * 3 + 5 + root.seed) % Style.playful.length]
             morph: 0
             rotation: r1 * 360
-            Behavior on color { ColorAnimation { duration: 900 } }
+            Behavior on color { ColorAnimation { duration: Style.ms(900); easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeInOut } }
             NumberAnimation on t { from: 0; to: 1; duration: 26000 + sh.r3 * 22000; loops: Animation.Infinite; running: root.running }
             RotationAnimation on rotation { from: sh.r1 * 360; to: sh.r1 * 360 + (sh.r4 > 0.5 ? 360 : -360); duration: 60000 + sh.r2 * 50000; loops: Animation.Infinite; running: root.running }
             SequentialAnimation on morph {

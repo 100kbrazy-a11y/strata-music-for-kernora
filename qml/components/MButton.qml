@@ -53,10 +53,10 @@ Item {
         color: root.bg
         border.width: root.kind === "outlined" ? 1 : 0
         border.color: root.enabled ? Style.c.outlineVariant : Style.alpha(Style.c.onSurface, 0.12)
-        Behavior on radius { SpringAnimation { spring: 5; damping: 0.32; epsilon: 0.2 } }
+        Behavior on radius { enabled: Style.motion; SpringAnimation { spring: Style.springFast.s; damping: Style.springFast.d; epsilon: 0.2 } }
         Behavior on color { ColorAnimation { duration: Style.fast } }
         scale: mouse.pressed ? 0.96 : 1
-        Behavior on scale { SpringAnimation { spring: 6; damping: 0.3; epsilon: 0.002 } }
+        Behavior on scale { enabled: Style.motion; SpringAnimation { spring: Style.springFast.s; damping: Style.springFast.d; epsilon: 0.002 } }
 
         StateLayer {
             id: layer

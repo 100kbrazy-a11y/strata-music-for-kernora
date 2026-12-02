@@ -15,6 +15,8 @@
 #include <QJsonArray>
 #include <QNetworkInterface>
 #include <QProcess>
+#include <QTimer>
+#include <QElapsedTimer>
 #include <memory>
 #include <QHostInfo>
 #include <QDateTime>
@@ -128,15 +130,18 @@ void Sphere::openFirewallWithPassword(const QString &password) { runFirewall(pas
 void Sphere::runFirewall(const QString &password)
 {
     QProcess *p = Strata::startAsRoot(this, QStringLiteral("/usr/share/strata-music/kernora/strata-sphere-firewall"), {}, password);
+    // artificial time: the firewall answers in a few ms, but "Working…" stays up long enough to be read, then a clear ✓
+    auto clock = std::make_shared<QElapsedTimer>(); clock->start();
+    auto say = [this, clock](const QString &m) { QTimer::singleShot(std::max<qint64>(0, 700 - clock->elapsed()), this, [this, m] { emit message(m); }); };
     auto started = std::make_shared<QProcess::ProcessError>(QProcess::UnknownError);
     connect(p, &QProcess::errorOccurred, this, [started](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) *started = e; });
-    connect(p, &QProcess::finished, this, [this, p, started, password](int code, QProcess::ExitStatus) {
+    connect(p, &QProcess::finished, this, [this, p, started, password, say](int code, QProcess::ExitStatus) {
         const QString out = QString::fromUtf8(p->readAllStandardOutput()).trimmed(), err = QString::fromUtf8(p->readAllStandardError()).trimmed();
         p->deleteLater();
-        if (code == 0) { emit message(out.isEmpty() ? tr("Done") : out); return; }
+        if (code == 0) { say(QStringLiteral("✓ ") + (out.isEmpty() ? tr("Done") : out)); return; }
         if (password.isEmpty() && Strata::needsOwnPrompt(code, err, *started)) { emit passwordNeeded(QString()); return; }
         if (!password.isEmpty() && Strata::wrongPassword(err)) { emit passwordNeeded(tr("That password didn't work")); return; }
-        emit message(code == 126 ? tr("Cancelled") : tr("Couldn't change the firewall"));
+        say(code == 126 ? tr("Cancelled") : tr("Couldn't change the firewall"));
     });
 }
 

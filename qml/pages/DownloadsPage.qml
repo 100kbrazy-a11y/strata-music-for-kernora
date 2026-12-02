@@ -39,7 +39,7 @@ Item {
                 Rectangle {
                     visible: modelData.state === "downloading"
                     width: parent.width; height: 4; radius: 2; color: Style.c.secondaryContainer
-                    Rectangle { width: parent.width * modelData.progress; height: 4; radius: 2; color: Style.c.primary; Behavior on width { NumberAnimation { duration: 200 } } }
+                    Rectangle { width: parent.width * modelData.progress; height: 4; radius: 2; color: Style.c.primary; Behavior on width { NumberAnimation { duration: Style.ms(200); easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeInOut } } }
                 }
             }
             Row {

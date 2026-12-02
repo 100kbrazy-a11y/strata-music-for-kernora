@@ -11,7 +11,9 @@ Page {
         SettingRow { title: "Pair a phone"; help: "Shows a QR code to scan with Strata on Android"; icon: "qr_code_2"
             MButton { text: "Show code"; icon: "qr_code_2"; kind: "tonal"; enabled: Sphere.listening; onClicked: dialogs.sphere() } }
         SettingRow { title: "Phone can't connect?"; help: "Lets your phone through this computer's firewall (ufw or firewalld). Asks for your password"; icon: "shield"
-            MButton { text: "Allow it"; icon: "shield"; kind: "tonal"; onClicked: Sphere.openFirewall() } }
+            MButton { property bool working: false; text: working ? "Working…" : "Allow it"; icon: "shield"; kind: "tonal"; enabled: !working
+                onClicked: { working = true; Sphere.openFirewall() }
+                Connections { target: Sphere; function onMessage() { parent.working = false } function onPasswordNeeded() { parent.working = false } } } }
     }
     SectionTitle { text: "Paired phones" }
     SettingGroup {

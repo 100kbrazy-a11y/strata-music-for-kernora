@@ -149,7 +149,7 @@ B.ApplicationWindow {
         radius: 28
         color: Style.c.surfaceContainerLow
         clip: true
-        Behavior on color { ColorAnimation { duration: 400 } }
+        Behavior on color { ColorAnimation { duration: Style.ms(400); easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeInOut } }
 
         B.StackView {
             id: stack
@@ -157,21 +157,21 @@ B.ApplicationWindow {
             anchors.bottomMargin: 0
             // Material shared-axis motion: the new page slides in a little and fades
             pushEnter: Transition { ParallelAnimation {
-                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Style.medium; easing.type: Easing.OutCubic }
-                NumberAnimation { property: "x"; from: 60; to: 0; duration: Style.spatial; easing.type: Easing.OutQuint } } }
+                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Style.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut }
+                NumberAnimation { property: "x"; from: 60; to: 0; duration: Style.spatial; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut } } }
             pushExit: Transition { ParallelAnimation {
-                NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Style.fast }
-                NumberAnimation { property: "x"; from: 0; to: -40; duration: Style.spatial; easing.type: Easing.OutQuint } } }
+                NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Style.exit; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut }
+                NumberAnimation { property: "x"; from: 0; to: -40; duration: Style.spatial; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut } } }
             popEnter: Transition { ParallelAnimation {
-                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Style.medium; easing.type: Easing.OutCubic }
-                NumberAnimation { property: "x"; from: -60; to: 0; duration: Style.spatial; easing.type: Easing.OutQuint } } }
+                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Style.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut }
+                NumberAnimation { property: "x"; from: -60; to: 0; duration: Style.spatial; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut } } }
             popExit: Transition { ParallelAnimation {
-                NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Style.fast }
-                NumberAnimation { property: "x"; from: 0; to: 60; duration: Style.spatial; easing.type: Easing.OutQuint } } }
+                NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Style.exit; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut }
+                NumberAnimation { property: "x"; from: 0; to: 60; duration: Style.spatial; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut } } }
             replaceEnter: Transition { ParallelAnimation {
-                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Style.medium; easing.type: Easing.OutCubic }
-                NumberAnimation { property: "y"; from: 30; to: 0; duration: Style.spatial; easing.type: Easing.OutQuint } } }
-            replaceExit: Transition { NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Style.fast } }
+                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Style.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut }
+                NumberAnimation { property: "y"; from: 30; to: 0; duration: Style.spatial; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut } } }
+            replaceExit: Transition { NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Style.exit; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut } }
         }
 
         MediaBar {
@@ -182,7 +182,7 @@ B.ApplicationWindow {
             width: Math.min(parent.width - 32, 980)
             visible: Player.hasSong
             opacity: app.playerOpen ? 0 : 1
-            Behavior on opacity { NumberAnimation { duration: Style.fast } }
+            Behavior on opacity { NumberAnimation { duration: Style.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut } }
             onOpenPlayer: app.playerOpen = true
             onOpenQueue: app.queueOpen = !app.queueOpen
         }
@@ -240,7 +240,7 @@ B.ApplicationWindow {
         color: Style.alpha(Style.c.primaryContainer, 0.85)
         opacity: 0
         visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: Style.fast } }
+        Behavior on opacity { NumberAnimation { duration: Style.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut } }
         Column {
             anchors.centerIn: parent
             spacing: 16

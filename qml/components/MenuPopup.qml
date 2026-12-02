@@ -30,10 +30,10 @@ B.Popup {
     enter: Transition {
         ParallelAnimation {
             NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Style.fast }
-            NumberAnimation { property: "scale"; from: 0.85; to: 1; duration: Style.medium; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+            NumberAnimation { property: "scale"; from: 0.85; to: 1; duration: Style.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut }
         }
     }
-    exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: 120 } }
+    exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Style.exit; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut } }
     transformOrigin: B.Popup.TopLeft
 
     background: Rectangle {

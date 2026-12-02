@@ -51,7 +51,7 @@ MDialog {
                 radius: 44
                 color: root.lc.surfaceContainerLowest
                 scale: root.justPaired ? 0.92 : 1
-                Behavior on scale { NumberAnimation { duration: Style.medium; easing.type: Easing.OutBack } }
+                Behavior on scale { NumberAnimation { duration: Style.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeInOut } }
                 QrCode {
                     id: qr
                     anchors.fill: parent
@@ -62,7 +62,7 @@ MDialog {
                     eyeColor: root.lc.primary
                     badgeColor: root.lc.primary
                     badgeInk: root.lc.onPrimary
-                    NumberAnimation on reveal { id: revealAnim; from: 0; to: 1; duration: Prefs.motion ? 900 : 1; easing.type: Easing.OutCubic; running: false }
+                    NumberAnimation on reveal { id: revealAnim; from: 0; to: 1; duration: Prefs.motion ? 900 : 1; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut; running: false }
                 }
                 // paired: the code turns into a big check
                 Column {

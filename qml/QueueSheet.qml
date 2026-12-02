@@ -10,7 +10,7 @@ Item {
     property var cs: dark ? Theme.cover : Theme.c
     signal closeRequested()
     visible: x < (parent ? parent.width : 9999)
-    Behavior on x { SpringAnimation { spring: 3.2; damping: 0.32; epsilon: 0.5 } }
+    Behavior on x { enabled: Style.motion; SpringAnimation { spring: Style.springSpatial.s; damping: Style.springSpatial.d; epsilon: 0.5 } }
 
     Rectangle { anchors.fill: sheet; anchors.margins: -1; anchors.topMargin: 6; anchors.bottomMargin: -6; radius: 28; color: "#000"; opacity: root.dark ? 0 : 0.16 }
     Rectangle {

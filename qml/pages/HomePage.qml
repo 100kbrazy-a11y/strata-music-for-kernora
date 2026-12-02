@@ -160,7 +160,7 @@ Item {
                             readonly property var tones: [[Style.c.primaryContainer, Style.c.onPrimaryContainer], [Style.c.tertiaryContainer, Style.c.onTertiaryContainer], [Style.c.secondaryContainer, Style.c.onSecondaryContainer]]
                             width: 220; height: 120
                             radius: mm.containsMouse ? 40 : 28
-                            Behavior on radius { SpringAnimation { spring: 4; damping: 0.3; epsilon: 0.2 } }
+                            Behavior on radius { enabled: Style.motion; SpringAnimation { spring: Style.springSpatial.s; damping: Style.springSpatial.d; epsilon: 0.2 } }
                             color: tones[index % 3][0]
                             clip: true
                             MaterialShape {
@@ -169,7 +169,7 @@ Item {
                                 shape: Style.shapeFor(parent.name)
                                 color: Style.alpha(parent.tones[index % 3][1], 0.14)
                                 rotation: mm.containsMouse ? 45 : 0
-                                Behavior on rotation { SpringAnimation { spring: 2; damping: 0.25; epsilon: 0.2 } }
+                                Behavior on rotation { enabled: Style.motion; SpringAnimation { spring: Style.springSlow.s; damping: Style.springSlow.d; epsilon: 0.2 } }
                             }
                             Column {
                                 x: 20; anchors.bottom: parent.bottom; anchors.bottomMargin: 18

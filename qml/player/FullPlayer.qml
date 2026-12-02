@@ -19,7 +19,7 @@ Item {
 
     visible: reveal > 0.001
     enabled: shown
-    Behavior on reveal { NumberAnimation { duration: Style.ms(520); easing.type: Easing.OutQuint } }
+    Behavior on reveal { NumberAnimation { duration: Style.ms(520); easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut } }
     onShownChanged: { if (shown) { page = Prefs.startPage; forceActiveFocus() } }
     Binding { target: Player; property: "spectrumActive"; value: root.shown && Prefs.showVisualizer && root.page === "now" }
 
@@ -41,7 +41,7 @@ Item {
             radius: 32 * (1 - root.reveal)
             color: root.cs.surface
             clip: true
-            Behavior on color { ColorAnimation { duration: 900 } }
+            Behavior on color { ColorAnimation { duration: Style.ms(900); easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeInOut } }
             ShapesBackground {
                 anchors.fill: parent
                 palette: [root.cs.primaryContainer, root.cs.tertiaryContainer, root.cs.secondaryContainer, root.cs.primary, root.cs.tertiary]
@@ -97,13 +97,13 @@ Item {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.rightMargin: root.queueShown ? queue.width + 24 : 0
-            Behavior on anchors.rightMargin { NumberAnimation { duration: Style.medium; easing.type: Easing.OutCubic } }
+            Behavior on anchors.rightMargin { NumberAnimation { duration: Style.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut } }
             clip: true
             property real dragOffset: 0
             Row {
                 id: strip
                 x: -root.pageIndex * pagesArea.width + pagesArea.dragOffset
-                Behavior on x { enabled: pagesArea.dragOffset === 0; SpringAnimation { spring: 2.6; damping: 0.33; epsilon: 0.5 } }
+                Behavior on x { enabled: pagesArea.dragOffset === 0; SpringAnimation { spring: Style.springSpatial.s; damping: Style.springSpatial.d; epsilon: 0.5 } }
                 Item {   // ---- lyrics
                     width: pagesArea.width; height: pagesArea.height
                     Row {

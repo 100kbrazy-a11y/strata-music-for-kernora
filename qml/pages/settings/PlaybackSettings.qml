@@ -52,7 +52,7 @@ Page {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 width: 36; height: vm.pressed ? 6 : 10; radius: 5; color: Style.c.primary
                                 y: parent.height / 2 - (g / 12) * parent.height / 2 - height / 2
-                                Behavior on height { NumberAnimation { duration: 120 } }
+                                Behavior on height { NumberAnimation { duration: Style.ms(120); easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeInOut } }
                             }
                             MouseArea {
                                 id: vm

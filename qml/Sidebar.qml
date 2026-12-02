@@ -89,10 +89,10 @@ Item {
                 anchors.horizontalCenter: root.rail ? parent.horizontalCenter : undefined
                 radius: fabMouse.pressed ? 12 : 16
                 color: Style.c.primaryContainer
-                Behavior on radius { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.2 } }
-                Behavior on width { NumberAnimation { duration: Style.medium; easing.type: Easing.OutBack } }
+                Behavior on radius { enabled: Style.motion; SpringAnimation { spring: Style.springFast.s; damping: Style.springFast.d; epsilon: 0.2 } }
+                Behavior on width { NumberAnimation { duration: Style.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeInOut } }
                 scale: fabMouse.pressed ? 0.95 : 1
-                Behavior on scale { SpringAnimation { spring: 6; damping: 0.3; epsilon: 0.002 } }
+                Behavior on scale { enabled: Style.motion; SpringAnimation { spring: Style.springFast.s; damping: Style.springFast.d; epsilon: 0.002 } }
                 StateLayer { radius: parent.radius; color: Style.c.onPrimaryContainer; hovered: fabMouse.containsMouse; pressed: fabMouse.pressed }
                 Row {
                     id: fabRow

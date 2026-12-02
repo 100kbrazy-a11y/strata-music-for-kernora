@@ -27,7 +27,7 @@ Item {
             glide.to = Math.max(list.originY, it.y - list.height * 0.3)
             glide.restart()
         }
-        NumberAnimation { id: glide; target: list; property: "contentY"; duration: Style.motion ? 650 : 0; easing.type: Easing.OutCubic }
+        NumberAnimation { id: glide; target: list; property: "contentY"; duration: Style.motion ? 650 : 0; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut }
         Connections { target: root; function onCurrentChanged() { list.follow() } function onUserScrollingChanged() { if (!root.userScrolling) list.follow() } }
         onHeightChanged: follow()
         onCountChanged: Qt.callLater(follow)
@@ -43,9 +43,9 @@ Item {
             readonly property bool past: index < root.current
             scale: on ? 1.0 : 0.94
             transformOrigin: Prefs.lyricsAlign === "center" ? Item.Center : Item.Left
-            Behavior on scale { SpringAnimation { spring: 3; damping: 0.35; epsilon: 0.002 } }
+            Behavior on scale { enabled: Style.motion; SpringAnimation { spring: Style.springSpatial.s; damping: Style.springSpatial.d; epsilon: 0.002 } }
             opacity: on ? 1 : (past ? Prefs.lyricsDim * 0.9 : Prefs.lyricsDim)
-            Behavior on opacity { NumberAnimation { duration: Style.medium } }
+            Behavior on opacity { NumberAnimation { duration: Style.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut } }
             Flow {
                 id: flow
                 width: parent.width

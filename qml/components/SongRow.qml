@@ -30,7 +30,7 @@ Item {
         anchors.leftMargin: 4; anchors.rightMargin: 4
         radius: root.current ? 20 : 12
         color: root.selected ? Style.c.secondaryContainer : root.current ? Style.alpha(Style.c.primaryContainer, 0.55) : "transparent"
-        Behavior on radius { NumberAnimation { duration: Style.medium; easing.type: Easing.OutBack } }
+        Behavior on radius { NumberAnimation { duration: Style.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeInOut } }
         StateLayer { radius: parent.radius; hovered: mouse.containsMouse; pressed: mouse.pressed }
     }
     Item {

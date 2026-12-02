@@ -19,7 +19,7 @@ Item {
         anchors.fill: parent
         radius: 32
         color: Style.c.surfaceContainerHighest
-        Behavior on color { ColorAnimation { duration: 400 } }
+        Behavior on color { ColorAnimation { duration: Style.ms(400); easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeInOut } }
         border.width: 1
         border.color: Style.alpha(Style.c.outlineVariant, 0.4)
 

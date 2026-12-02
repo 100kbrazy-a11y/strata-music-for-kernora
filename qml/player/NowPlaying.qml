@@ -29,7 +29,7 @@ Item {
             tint: root.cs.primaryContainer
             onTint: root.cs.onPrimaryContainer
             scale: Player.playing ? 1 : 0.9
-            Behavior on scale { SpringAnimation { spring: 2.5; damping: 0.25; epsilon: 0.001 } }
+            Behavior on scale { enabled: Style.motion; SpringAnimation { spring: Style.springSlow.s; damping: Style.springSlow.d; epsilon: 0.001 } }
             RotationAnimation on rotation { from: 0; to: 360; duration: 32000; loops: Animation.Infinite; running: Player.playing && Prefs.spinCover && Style.motion && root.active }
         }
         // a quick bounce of shapes when the song changes
@@ -121,7 +121,7 @@ Item {
         width: 340; height: 150; radius: 28
         color: root.cs.surfaceContainerHigh
         function openAt(px, py) { var p = root.mapFromItem(null, px, py); x = Math.min(root.width - width - 16, p.x); y = Math.max(16, p.y - height - 60); opacity = 1 }
-        Behavior on opacity { NumberAnimation { duration: Style.fast } }
+        Behavior on opacity { NumberAnimation { duration: Style.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut } }
         MText { x: 24; y: 20; text: "Speed  " + Player.speed.toFixed(2) + "×"; role: "titleMedium"; color: root.cs.onSurface }
         IconButton { anchors.right: parent.right; anchors.rightMargin: 12; y: 12; icon: "close"; size: 36; tint: root.cs.onSurfaceVariant; onClicked: speedPop.opacity = 0 }
         MSlider { x: 24; y: 56; width: parent.width - 48; from: 0.5; to: 2; stepSize: 0.05; value: Player.speed; activeColor: root.cs.primary; inactiveColor: root.cs.secondaryContainer; valueText: Player.speed.toFixed(2) + "×"; onMoved: (v) => Player.speed = v }

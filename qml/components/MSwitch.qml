@@ -24,15 +24,15 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             x: root.checked ? parent.width - 4 - d : (mouse.pressed ? 2 : 8)
             color: root.checked ? Style.c.onPrimary : Style.c.outline
-            Behavior on x { SpringAnimation { spring: 5; damping: 0.35; epsilon: 0.2 } }
-            Behavior on d { SpringAnimation { spring: 6; damping: 0.35; epsilon: 0.2 } }
+            Behavior on x { enabled: Style.motion; SpringAnimation { spring: Style.springFast.s; damping: Style.springFast.d; epsilon: 0.2 } }
+            Behavior on d { enabled: Style.motion; SpringAnimation { spring: Style.springFast.s; damping: Style.springFast.d; epsilon: 0.2 } }
             Behavior on color { ColorAnimation { duration: Style.fast } }
             Icon {
                 anchors.centerIn: parent
                 name: "check"; size: 16
                 color: Style.c.onPrimaryContainer
                 opacity: root.checked ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: Style.fast } }
+                Behavior on opacity { NumberAnimation { duration: Style.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut } }
             }
             Rectangle {
                 anchors.centerIn: parent

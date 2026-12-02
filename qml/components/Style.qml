@@ -15,6 +15,21 @@ QtObject {
     readonly property int medium: ms(350)
     readonly property int slow: ms(550)
     readonly property int spatial: ms(500)
+    readonly property int exit: ms(150)      // leaving is shorter than arriving: once you've decided, it gets out of the way
+
+    // Strata's motion rules (the Android app uses the same ones):
+    //  - entering and leaving: ease-out (fast start, gentle stop: it feels immediate)
+    //  - already on screen and changing place or size: ease-in-out (speeds up and slows down like a real object)
+    //  - answering a touch: a light Material 3 Expressive spring; fades and colours never bounce
+    //  - repetitive things (switches, chips, list presses, skipping) answer fast; Motion off makes everything instant
+    readonly property var easeOut: [0.05, 0.7, 0.1, 1, 1, 1]       // Material "emphasized decelerate"
+    readonly property var easeInOut: [0.2, 0, 0, 1, 1, 1]          // Material "emphasized"
+    // springs for SpringAnimation, matched to Material 3 Expressive's (fast / default / slow spatial)
+    readonly property var springFast: ({ s: 6.5, d: 0.34 })       // buttons, switches, chips answering a touch
+    readonly property var springSpatial: ({ s: 4, d: 0.38 })      // panels, sheets, pages moving
+    readonly property var springSlow: ({ s: 2.6, d: 0.36 })       // big playful changes, the shapes morphing
+    // artificial time: a result that arrives instantly (pairing, the firewall, saving) still shows "working" this long
+    readonly property int trustMs: 700
 
     // shapes (corner radius)
     readonly property real xs: 4

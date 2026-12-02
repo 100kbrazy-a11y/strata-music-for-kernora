@@ -16,7 +16,7 @@ Item {
         radius: root.radius
         color: root.color
         opacity: !root.enabled ? 0 : root.pressed ? 0.12 : root.hovered ? 0.08 : 0
-        Behavior on opacity { NumberAnimation { duration: Style.fast } }
+        Behavior on opacity { NumberAnimation { duration: Style.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut } }
     }
     function ripple(x, y) {
         if (!Style.motion) return
@@ -37,7 +37,7 @@ Item {
     }
     ParallelAnimation {
         id: ripAnim
-        NumberAnimation { target: rip; property: "r"; from: 0; to: Math.max(root.width, root.height) * 1.1; duration: 420; easing.type: Easing.OutCubic }
+        NumberAnimation { target: rip; property: "r"; from: 0; to: Math.max(root.width, root.height) * 1.1; duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut }
         SequentialAnimation {
             NumberAnimation { target: rip; property: "opacity"; from: 0.0; to: 0.1; duration: 60 }
             NumberAnimation { target: rip; property: "opacity"; to: 0; duration: 420 }

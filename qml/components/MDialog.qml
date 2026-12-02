@@ -26,10 +26,10 @@ B.Popup {
     enter: Transition {
         ParallelAnimation {
             NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Style.fast }
-            NumberAnimation { property: "scale"; from: 0.9; to: 1; duration: Style.medium; easing.type: Easing.OutBack; easing.overshoot: 1.1 }
+            NumberAnimation { property: "scale"; from: 0.9; to: 1; duration: Style.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut }
         }
     }
-    exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: 140 } }
+    exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Style.exit; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut } }
     background: Rectangle { radius: 28; color: Style.c.surfaceContainerHigh }
     contentItem: Column {
         spacing: 16

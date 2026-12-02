@@ -21,7 +21,7 @@ Item {
     signal seek(real seconds)
 
     implicitHeight: 32
-    Behavior on amplitude { NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
+    Behavior on amplitude { NumberAnimation { duration: 450; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut } }
 
     NumberAnimation on phase { from: 0; to: Math.PI * 2; duration: 1400; loops: Animation.Infinite; running: root.amplitude > 0.05 && root.visible }
 

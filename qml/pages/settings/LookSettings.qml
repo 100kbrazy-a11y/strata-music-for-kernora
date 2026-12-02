@@ -37,7 +37,7 @@ Page {
                         readonly property var sch: Theme.schemeFor(modelData, Theme.dark)
                         readonly property bool on: Qt.colorEqual(Prefs.customColor, modelData)
                         MaterialShape { anchors.fill: parent; shape: parent.on ? "cookie9" : "circle"; color: parent.sch.primaryContainer
-                            Behavior on rotation { NumberAnimation { duration: 400 } } rotation: parent.on ? 30 : 0 }
+                            Behavior on rotation { NumberAnimation { duration: Style.ms(400); easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeInOut } } rotation: parent.on ? 30 : 0 }
                         Rectangle { width: 24; height: 24; radius: 12; anchors.centerIn: parent; color: parent.sch.primary
                             Icon { anchors.centerIn: parent; visible: parent.parent.on; name: "check"; size: 16; color: parent.parent.sch.onPrimary } }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Prefs.customColor = modelData.toString() }

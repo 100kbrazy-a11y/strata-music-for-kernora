@@ -34,7 +34,7 @@ Item {
         width: lbl.implicitWidth + 8
         height: lbl.implicitHeight
         color: root.active && root.outlined ? root.surfaceColor : "transparent"
-        Behavior on y { NumberAnimation { duration: Style.fast; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: Style.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut } }
         MText {
             id: lbl
             x: 4

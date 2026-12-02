@@ -40,10 +40,10 @@ Item {
         color: root.bg
         border.width: root.kind === "outlined" && !(root.toggle && root.selected) ? 1 : 0
         border.color: Style.c.outlineVariant
-        Behavior on radius { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.2 } }
+        Behavior on radius { enabled: Style.motion; SpringAnimation { spring: Style.springFast.s; damping: Style.springFast.d; epsilon: 0.2 } }
         Behavior on color { ColorAnimation { duration: Style.fast } }
         scale: mouse.pressed ? 0.92 : 1
-        Behavior on scale { SpringAnimation { spring: 6; damping: 0.28; epsilon: 0.002 } }
+        Behavior on scale { enabled: Style.motion; SpringAnimation { spring: Style.springFast.s; damping: Style.springFast.d; epsilon: 0.002 } }
         StateLayer {
             id: layer
             radius: body.radius
