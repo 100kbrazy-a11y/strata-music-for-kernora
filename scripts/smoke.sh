@@ -2,7 +2,7 @@
 # Starts the built app on a virtual screen with a few generated songs and fails if any QML can't load or throws.
 set -u
 BIN=${1:-build/strata-music}
-export HOME=$(mktemp -d) XDG_RUNTIME_DIR=$(mktemp -d) QT_QPA_PLATFORM=offscreen
+export HOME=$(mktemp -d) XDG_RUNTIME_DIR=$(mktemp -d) QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1
 mkdir -p "$HOME/Music/Smoke"
 for i in 1 2 3; do
   ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=$((200*i)):duration=8" -metadata title="Smoke $i" -metadata artist="CI" -metadata album="Checks" -metadata track=$i "$HOME/Music/Smoke/$i.mp3"

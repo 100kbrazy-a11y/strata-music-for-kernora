@@ -78,14 +78,7 @@ jobs:
           pacman -U --noconfirm /home/builder/src/packaging/arch/strata-music-*.pkg.tar.zst
           pacman -Ql strata-music | head -30
           ldd /usr/bin/strata-music | grep "not found" || echo "all libraries found"
-          cd /home/builder/src
-          scripts/smoke.sh /usr/bin/strata-music || {
-            echo "--- direct run ---"
-            export HOME=$(mktemp -d) XDG_RUNTIME_DIR=$(mktemp -d) QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES='qt.qpa.*=true;qt.qml*=true;qt.quick*=true'
-            set +e; timeout 60 /usr/bin/strata-music --tour > /tmp/direct.txt 2>&1; echo "tour exit: $?"
-            head -c 8000 /tmp/direct.txt; ls /usr/lib/qt6/plugins/platforms /usr/lib/qt6/qml | head -40
-            exit 1
-          }
+          cd /home/builder/src && scripts/smoke.sh /usr/bin/strata-music
       - uses: actions/upload-artifact@v4
         with:
           name: arch-x86_64
