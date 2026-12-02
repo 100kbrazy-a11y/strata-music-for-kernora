@@ -152,8 +152,7 @@ Item {
     }
     Loader {
         active: songs.count === 0 && page.filterText === "" && !Library.scanning
-        anchors.centerIn: parent
-        anchors.verticalCenterOffset: 60
+        width: Math.min(parent.width - 48, 480); x: (parent.width - width) / 2; y: (parent.height - height) / 2 + 60   // (centred by hand, at a set width: anchoring a Loader to its parent loops)
         sourceComponent: EmptyState {
             icon: page.icon
             title: page.source === "favorites" ? "No favorites yet" : "No songs here yet"

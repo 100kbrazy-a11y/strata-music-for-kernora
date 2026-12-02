@@ -13,6 +13,8 @@ class Online : public QObject {
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(QString busyText READ busyText NOTIFY busyChanged)
 public:
+    /** where an artist's picture is kept (it may not exist yet) */
+    static QString artistPictureFile(const QString &name);
     explicit Online(QObject *parent = nullptr);
     static Online *instance();
 

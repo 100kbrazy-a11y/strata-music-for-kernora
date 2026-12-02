@@ -240,12 +240,17 @@ void Online::coverUrl(const QString &artist, const QString &album, const QString
     });
 }
 
+QString Online::artistPictureFile(const QString &name)
+{
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/strata-music/artists");
+    return dir + '/' + QString::fromLatin1(QCryptographicHash::hash(name.toLower().toUtf8(), QCryptographicHash::Sha1).toHex().left(20)) + QStringLiteral(".jpg");
+}
+
 void Online::artistPicture(const QString &name, const QJSValue &callback)
 {
     // saved as a file in the cache, so the pages can clip it into a shape
     QJSValue cb = callback;
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/strata-music/artists");
-    const QString file = dir + '/' + QString::fromLatin1(QCryptographicHash::hash(name.toLower().toUtf8(), QCryptographicHash::Sha1).toHex().left(20)) + QStringLiteral(".jpg");
+    const QString file = artistPictureFile(name);
     if (QFile::exists(file)) { Strata::call(cb, file); return; }
     if (m_artistPics.contains(name)) { Strata::call(cb, QString()); return; }   // looked before, nothing found
     // Deezer allows about 50 requests in 5 seconds: big libraries ask one artist at a time

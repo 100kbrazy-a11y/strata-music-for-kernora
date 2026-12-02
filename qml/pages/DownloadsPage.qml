@@ -55,7 +55,7 @@ Item {
     }
     Loader {
         active: YouTube.downloads.length === 0
-        anchors.centerIn: parent
+        width: Math.min(parent.width - 48, 480); x: (parent.width - width) / 2; y: (parent.height - height) / 2   // (centred by hand, at a set width: anchoring a Loader to its parent loops)
         sourceComponent: EmptyState { icon: "download"; shape: "clover8"; title: "Nothing downloading"; text: "Find music in Search & Download."; buttonText: YouTube.available ? "Search & Download" : ""; buttonIcon: "travel_explore"; onAction: app.go("youtube") }
     }
 }

@@ -166,7 +166,7 @@ B.ApplicationWindow {
         clip: true
         Behavior on color { ColorAnimation { duration: Style.ms(400); easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeInOut } }
 
-        Item { id: pageCache; visible: false }   // where kept tab pages wait while another tab is showing
+        Item { id: pageCache; visible: false; width: stack.width; height: stack.height }   // where kept tab pages wait while another tab is showing (at full size, so their layouts stay settled)
         B.StackView {
             id: stack
             anchors.fill: parent

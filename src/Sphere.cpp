@@ -441,6 +441,9 @@ void Sphere::handle(QTcpSocket *s, Conn *c)
         return;
     }
     if (p == "/library") { replyJson(s, library()); return; }
+    // "what time is it there?": the phone asks a few times and works out how far apart the two clocks are, so the
+    // device that isn't playing shows the lyrics at exactly the same moment as the one that is
+    if (p == "/time") { replyJson(s, QVariantMap{{"now", double(nowMs())}}); return; }
     if (p == "/cmd" && m == "POST") {
         command(QJsonDocument::fromJson(c->body).toVariant().toMap());
         replyJson(s, QVariantMap{{"ok", true}});
@@ -457,6 +460,25 @@ void Sphere::handle(QTcpSocket *s, Conn *c)
         const QString f = song ? m_library->coverPath(*song) : QString();
         if (f.isEmpty() || !QFile::exists(f)) { reply(s, 404, "", "text/plain"); return; }
         sendFile(s, f, {}, "image/jpeg");
+        return;
+    }
+    // artist pictures go both ways, so whichever device found one first shares it with the other
+    if (p == "/artist") {
+        const QString f = Online::artistPictureFile(c->query.queryItemValue("name", QUrl::FullyDecoded));
+        if (!QFile::exists(f)) { reply(s, 404, "", "text/plain"); return; }
+        sendFile(s, f, {}, "image/jpeg");
+        return;
+    }
+    if (p == "/artistup" && m == "POST") {
+        const QString f = Online::artistPictureFile(c->query.queryItemValue("name", QUrl::FullyDecoded));
+        const QByteArray img = c->tmp ? (c->tmp->flush(), c->tmp->seek(0), c->tmp->readAll()) : c->body;
+        bool saved = false;
+        if (!img.isEmpty() && !QFile::exists(f)) {
+            QDir().mkpath(QFileInfo(f).absolutePath());
+            QFile out(f);
+            if (out.open(QIODevice::WriteOnly)) { out.write(img); saved = true; }
+        }
+        replyJson(s, QVariantMap{{"ok", true}, {"saved", saved}});
         return;
     }
     if (p.startsWith("/coverup/") && m == "POST") {
@@ -566,6 +588,19 @@ void Sphere::command(const QVariantMap &m)
     else if (d == "queue") m_player->addToQueue(m.value("ids").toStringList());
     else if (d == "jump") m_player->jumpTo(m.value("row").toInt());
     else if (d == "like") m_library->setLiked(m.value("ids").toStringList(), m.value("on").toBool());
+    else if (d == "fill") {
+        // the phone knows something this computer doesn't (an artist for an "Unknown Artist" song, its album):
+        // only empty or unknown fields are filled, nothing the computer already knows is overwritten
+        const QString id = m.value("id").toString();
+        const QVariantMap now = m_library->get(id), in = m.value("fields").toMap();
+        QVariantMap f;
+        auto unknown = [](const QString &v) { return v.trimmed().isEmpty() || v.startsWith(QLatin1String("Unknown"), Qt::CaseInsensitive); };
+        for (const char *k : {"artist", "album", "albumArtist", "year", "genre"}) {
+            const QString key = QString::fromLatin1(k);
+            if (unknown(now.value(key).toString()) && !unknown(in.value(key).toString())) f[key] = in.value(key);
+        }
+        if (!now.isEmpty() && !f.isEmpty()) m_library->editInfo({id}, f);
+    }
     bump();
 }
 
