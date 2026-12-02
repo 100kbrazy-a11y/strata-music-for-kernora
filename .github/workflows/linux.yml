@@ -109,7 +109,7 @@ jobs:
           **Arch Linux / CachyOS / EndeavourOS / Manjaro** (Intel/AMD): paste this in a terminal
 
           \`\`\`
-          sudo pacman -U https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/strata-music-${V}-1-x86_64.pkg.tar.zst
+          cd /tmp && curl -LO https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/strata-music-${V}-1-x86_64.pkg.tar.zst && sudo pacman -U ./strata-music-${V}-1-x86_64.pkg.tar.zst
           \`\`\`
 
           **Kernora OS / Debian 13 / Ubuntu**: download the \`.deb\` for your computer (\`amd64\` for Intel/AMD, \`arm64\` for ARM) and open it, or paste
