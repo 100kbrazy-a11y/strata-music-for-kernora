@@ -99,7 +99,7 @@ private:
     QStringList m_log;
 
     struct Job {
-        QString id, title, artist, album, albumArtist, year, genre, thumb, state = QStringLiteral("waiting"), error, songId;
+        QString id, title, artist, album, albumArtist, year, genre, thumb, state = QStringLiteral("waiting"), error, songId, dlpError;
         int track = 0;
         double progress = 0;
         bool playWhenDone = false;
@@ -107,4 +107,6 @@ private:
     };
     QList<Job> m_jobs;
     Job *job(const QString &id);
+    void startJobDlp(const QString &id);
+    void startJobEngine(const QString &id);
 };

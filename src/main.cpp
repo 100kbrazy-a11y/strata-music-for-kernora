@@ -28,6 +28,8 @@
 #include "Theme.h"
 #include "Tools.h"
 #include "YouTube.h"
+#include "YtDlp.h"
+#include <QTimer>
 #include "Sphere.h"
 #include "Momentum.h"
 
@@ -48,6 +50,7 @@ int main(int argc, char *argv[])
     args.addHelpOption();
     args.addVersionOption();
     args.addOption({QStringLiteral("restarted"), QStringLiteral("Started again after an update.")});
+    args.addOption({QStringLiteral("yt-download"), QStringLiteral("Download one YouTube video id and quit (used by the build checks)."), QStringLiteral("id")});
     args.addOption({QStringLiteral("tour"), QStringLiteral("Open every page once and quit (used by the build checks).")});
     args.addPositionalArgument(QStringLiteral("files"), QStringLiteral("Songs, folders or music packs to add and play."));
     args.process(app);
@@ -55,7 +58,7 @@ int main(int argc, char *argv[])
     for (const QString &f : args.positionalArguments()) files << (QFileInfo::exists(f) ? QFileInfo(f).absoluteFilePath() : f);
 
     // one Strata at a time: a second start hands its files to the first and leaves
-    if (!args.isSet(QStringLiteral("tour"))) {
+    if (!args.isSet(QStringLiteral("tour")) && !args.isSet(QStringLiteral("yt-download"))) {
         QLocalSocket probe;
         probe.connectToServer(serverName());
         if (probe.waitForConnected(400)) {
@@ -152,5 +155,19 @@ int main(int argc, char *argv[])
     }
     if (prefs->value(QStringLiteral("autoUpdate")).toBool()) QTimer::singleShot(8000, updater, [updater] { updater->check(true); });
     Q_UNUSED(lyrics); Q_UNUSED(online); Q_UNUSED(tools); Q_UNUSED(youtube); Q_UNUSED(discord); Q_UNUSED(notifier);
+    if (args.isSet(QStringLiteral("yt-download"))) {   // build check: one real download, end to end
+        const QString vid = args.value(QStringLiteral("yt-download"));
+        QObject::connect(YouTube::instance(), &YouTube::logChanged, &app, [] { const QStringList l = YouTube::instance()->log(); if (!l.isEmpty()) qInfo("yt-log: %s", qPrintable(l.last())); });
+        QObject::connect(YouTube::instance(), &YouTube::downloaded, &app, [](const QString &, const QString &song) { qInfo("yt-download: OK %s", qPrintable(song)); QCoreApplication::exit(0); });
+        QObject::connect(YouTube::instance(), &YouTube::downloadsChanged, &app, [] {
+            for (const QVariant &v : YouTube::instance()->downloads()) {
+                const QVariantMap d = v.toMap();
+                if (d.value("state").toString() == QLatin1String("failed")) { qInfo("yt-download: FAILED %s", qPrintable(d.value("error").toString())); QCoreApplication::exit(2); }
+            }
+        });
+        QObject::connect(YtDlp::instance(), &YtDlp::status, &app, [](const QString &s) { qInfo("yt-download: %s", qPrintable(s)); });
+        QTimer::singleShot(0, [vid] { YouTube::instance()->download({QVariantMap{{"id", vid}}}); });
+        QTimer::singleShot(240000, [] { qInfo("yt-download: TIMEOUT"); QCoreApplication::exit(3); });
+    }
     return app.exec();
 }

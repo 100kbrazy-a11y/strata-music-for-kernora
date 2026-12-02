@@ -1,4 +1,5 @@
 #include "YouTube.h"
+#include "YtDlp.h"
 #include <QElapsedTimer>
 #include "Common.h"
 #include "Library.h"
@@ -387,6 +388,7 @@ void YouTube::cancel(const QString &id)
     for (int i = 0; i < m_jobs.size(); ++i) {
         if (m_jobs[i].id != id) continue;
         if (auto *r = qobject_cast<QNetworkReply *>(m_jobs[i].reply.data())) r->abort();
+        if (auto *p = qobject_cast<QProcess *>(m_jobs[i].reply.data())) p->kill();
         m_jobs.removeAt(i);
         break;
     }
@@ -437,9 +439,92 @@ void YouTube::startJob(const QString &id)
     j->state = QStringLiteral("finding");
     emit downloadsChanged();
     QPointer<YouTube> self(this);
+    YtDlp::instance()->ensure([self, id](const QString &err) {
+        if (!self || !self->job(id)) return;
+        if (!err.isEmpty()) { self->addLog(err + QStringLiteral(", trying the built-in downloader")); self->startJobEngine(id); return; }
+        self->startJobDlp(id);
+    });
+}
+
+/** yt-dlp downloads the best audio stream into the cache, then finishJob tags it and files it like before */
+void YouTube::startJobDlp(const QString &id)
+{
+    Job *j = job(id);
+    if (!j) return;
+    const QString tmpDir = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/strata-music/downloads");
+    QDir().mkpath(tmpDir);
+    QStringList args = YtDlp::instance()->baseArgs();
+    args << "--no-simulate" << "--newline" << "--progress"
+         << "--progress-template" << "download:PROGRESS %(progress.downloaded_bytes)s %(progress.total_bytes,progress.total_bytes_estimate)s"
+         << "--print" << "before_dl:META\t%(ext)s\t%(title)s\t%(artist,creator,uploader)s\t%(album)s\t%(thumbnail)s"
+         << "--print" << "after_move:FILE\t%(filepath)s"
+         << "-f" << "bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio/best"
+         << "-o" << tmpDir + QStringLiteral("/%(id)s.%(ext)s")
+         << QStringLiteral("https://music.youtube.com/watch?v=") + id;
+    auto *p = new QProcess(this);
+    j->reply = p;
+    j->state = QStringLiteral("downloading");
+    emit downloadsChanged();
+    auto info = std::make_shared<QVariantMap>();
+    auto file = std::make_shared<QString>();
+    auto errs = std::make_shared<QString>();
+    QPointer<YouTube> self(this);
+    p->setProcessChannelMode(QProcess::MergedChannels);
+    connect(p, &QProcess::readyReadStandardOutput, this, [self, p, id, info, file, errs] {
+        while (p->canReadLine()) {
+            const QString l = QString::fromUtf8(p->readLine()).trimmed();
+            if (l.startsWith(QLatin1String("PROGRESS "))) {
+                const QStringList v = l.split(' ');
+                const double a = v.value(1).toDouble(), t = v.value(2).toDouble();
+                if (Job *j = self ? self->job(id) : nullptr; j && t > 0) { j->progress = std::min(0.99, a / t); emit self->downloadsChanged(); }
+            } else if (l.startsWith(QLatin1String("META\t"))) {
+                const QStringList v = l.split('\t');
+                (*info)["ext"] = v.value(1); (*info)["title"] = v.value(2); (*info)["artist"] = v.value(3) == QLatin1String("NA") ? QString() : v.value(3);
+                (*info)["album"] = v.value(4) == QLatin1String("NA") ? QString() : v.value(4); (*info)["thumb"] = v.value(5) == QLatin1String("NA") ? QString() : v.value(5);
+            } else if (l.startsWith(QLatin1String("FILE\t"))) *file = l.mid(5);
+            else if (!l.isEmpty()) *errs += l + '\n';
+        }
+    });
+    connect(p, &QProcess::finished, this, [self, p, id, info, file, errs](int code, QProcess::ExitStatus st) {
+        p->deleteLater();
+        if (!self) return;
+        Job *j = self->job(id);
+        if (!j) { if (!file->isEmpty()) QFile::remove(*file); return; }
+        if (st != QProcess::NormalExit || code != 0 || file->isEmpty() || !QFile::exists(*file)) {
+            const QString e = errs->trimmed().section('\n', -1).remove(QRegularExpression(QStringLiteral("^ERROR:\\s*(\\[[^\\]]*\\]\\s*)?(\\S+:\\s*)?")));
+            self->addLog(QStringLiteral("yt-dlp: ") + errs->trimmed().right(600));
+            self->addLog(QStringLiteral("Trying the built-in downloader"));
+            j->dlpError = e;
+            self->startJobEngine(id);
+            return;
+        }
+        QVariantMap i = *info;
+        i["ext"] = QFileInfo(*file).suffix();
+        if (j->album.isEmpty()) j->album = i.value("album").toString();
+        self->finishJob(id, *file, i);
+    });
+    connect(p, &QProcess::errorOccurred, this, [self, id](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart && self && self->job(id)) self->startJobEngine(id);
+    });
+    addLog(QStringLiteral("yt-dlp ") + id);
+    p->start(YtDlp::instance()->binary(), args);
+}
+
+/** the old way, used if yt-dlp can't do it: the hidden YouTube page finds the stream and the app fetches it */
+void YouTube::startJobEngine(const QString &id)
+{
+    Job *j = job(id);
+    if (!j) return;
+    j->state = QStringLiteral("finding");
+    emit downloadsChanged();
+    QPointer<YouTube> self(this);
     run(QStringLiteral("audio"), id, 150000, [self, id](const QVariant &r, const QString &e) {
         if (!self || !self->job(id)) return;
-        if (!e.isEmpty()) { self->failJob(id, e); return; }
+        if (!e.isEmpty()) {
+            const QString first = self->job(id)->dlpError;
+            self->failJob(id, first.isEmpty() ? e : first);
+            return;
+        }
         self->fetchAudio(id, r.toMap(), 0);
     });
 }

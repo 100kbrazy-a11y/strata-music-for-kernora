@@ -45,6 +45,15 @@ jobs:
           cmake --build build
       - name: Start-up check
         run: scripts/smoke.sh build/strata-music
+      - name: Real YouTube download (yt-dlp + Deno, end to end)
+        if: matrix.arch == 'amd64'
+        continue-on-error: true
+        run: |
+          export HOME=$(mktemp -d) XDG_RUNTIME_DIR=$(mktemp -d) QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1
+          mkdir -p "$HOME/.config/strata-music"; printf '[General]\nfirstRun=false\n' > "$HOME/.config/strata-music/strata-music.conf"
+          timeout 300 build/strata-music --yt-download jNQXAC9IVRw 2>&1 | grep -E "yt-" | tail -40
+          find "$HOME/Music" -type f -exec ls -la {} \;
+          find "$HOME/Music" -type f | grep -q . || { echo "::warning::The YouTube download check didn't produce a file"; exit 1; }
       - name: Package
         run: |
           cd build && cpack -G DEB
