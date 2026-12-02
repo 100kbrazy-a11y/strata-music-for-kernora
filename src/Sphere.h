@@ -45,9 +45,11 @@ public:
 
     Q_INVOKABLE void newCode();
     Q_INVOKABLE void openFirewall();
+    Q_INVOKABLE void openFirewallWithPassword(const QString &password);
     Q_INVOKABLE void forget(const QString &key);
 
 signals:
+    void passwordNeeded(const QString &error);
     void changed();
     void pairChanged();
     void phonesChanged();
@@ -55,6 +57,7 @@ signals:
     void message(const QString &text);
 
 private:
+    void runFirewall(const QString &password);
     struct Conn;
     void start();
     void stop();

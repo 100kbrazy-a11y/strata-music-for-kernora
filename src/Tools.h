@@ -34,7 +34,7 @@ class Updater : public QObject {
     Q_PROPERTY(QString version READ version CONSTANT)
     Q_PROPERTY(QString versionName READ versionName CONSTANT)
     Q_PROPERTY(QVariantList releases READ releases CONSTANT)     // what each version added (bundled release.json)
-    Q_PROPERTY(QString state READ state NOTIFY changed)          // idle, checking, latest, available, downloading, installing, installed, failed
+    Q_PROPERTY(QString state READ state NOTIFY changed)          // idle, checking, latest, available, downloading, installing, password (the app needs to ask for it), installed, failed
     Q_PROPERTY(QString latest READ latest NOTIFY changed)
     Q_PROPERTY(QString latestName READ latestName NOTIFY changed)
     Q_PROPERTY(QString latestNotes READ latestNotes NOTIFY changed)
@@ -53,12 +53,17 @@ public:
     QString error() const { return m_error; }
     Q_INVOKABLE void check(bool silent = false);
     Q_INVOKABLE void install();
+    Q_INVOKABLE void installWithPassword(const QString &password);
+    Q_INVOKABLE void cancelPassword();
     Q_INVOKABLE void restart();
     static bool newer(const QString &a, const QString &b);
 signals:
     void changed();
 private:
     void set(const QString &s) { m_state = s; emit changed(); }
+    void download();
+    void runInstall(const QString &password);
+    QString m_file;
     QNetworkAccessManager m_net;
     QVariantList m_releases;
     QString m_state = QStringLiteral("idle"), m_latest, m_latestName, m_notes, m_asset, m_error;

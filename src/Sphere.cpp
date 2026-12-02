@@ -1,4 +1,5 @@
 #include "Sphere.h"
+#include "Common.h"
 #include "Player.h"
 #include "Library.h"
 #include "Prefs.h"
@@ -14,6 +15,7 @@
 #include <QJsonArray>
 #include <QNetworkInterface>
 #include <QProcess>
+#include <memory>
 #include <QHostInfo>
 #include <QDateTime>
 #include <QUrl>
@@ -120,16 +122,22 @@ void Sphere::start()
     emit pairChanged();
 }
 
-void Sphere::openFirewall()
+void Sphere::openFirewall() { runFirewall(QString()); }
+void Sphere::openFirewallWithPassword(const QString &password) { runFirewall(password); }
+
+void Sphere::runFirewall(const QString &password)
 {
-    auto *p = new QProcess(this);
-    connect(p, &QProcess::finished, this, [this, p](int code, QProcess::ExitStatus) {
-        const QString out = QString::fromUtf8(p->readAllStandardOutput()).trimmed();
-        emit message(code == 0 ? (out.isEmpty() ? tr("Done") : out) : tr("Couldn't change the firewall (it needs your password)"));
+    QProcess *p = Strata::startAsRoot(this, QStringLiteral("/usr/share/strata-music/kernora/strata-sphere-firewall"), {}, password);
+    auto started = std::make_shared<QProcess::ProcessError>(QProcess::UnknownError);
+    connect(p, &QProcess::errorOccurred, this, [started](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) *started = e; });
+    connect(p, &QProcess::finished, this, [this, p, started, password](int code, QProcess::ExitStatus) {
+        const QString out = QString::fromUtf8(p->readAllStandardOutput()).trimmed(), err = QString::fromUtf8(p->readAllStandardError()).trimmed();
         p->deleteLater();
+        if (code == 0) { emit message(out.isEmpty() ? tr("Done") : out); return; }
+        if (password.isEmpty() && Strata::needsOwnPrompt(code, err, *started)) { emit passwordNeeded(QString()); return; }
+        if (!password.isEmpty() && Strata::wrongPassword(err)) { emit passwordNeeded(tr("That password didn't work")); return; }
+        emit message(code == 126 ? tr("Cancelled") : tr("Couldn't change the firewall"));
     });
-    connect(p, &QProcess::errorOccurred, this, [this, p](QProcess::ProcessError) { emit message(tr("Couldn't change the firewall")); p->deleteLater(); });
-    p->start(QStringLiteral("pkexec"), {QStringLiteral("/usr/share/strata-music/kernora/strata-sphere-firewall")});
 }
 
 void Sphere::stop()

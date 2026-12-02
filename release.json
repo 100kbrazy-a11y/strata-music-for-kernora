@@ -2,6 +2,16 @@
  "format": "Version numbers are MAJOR.MINOR.PATCH (big redesign . new features . fixes). Every update has a name. Newest first. Bump this file to ship an update: CI builds the .deb files and publishes the release linux-vX.Y.Z.",
  "releases": [
   {
+   "version": "1.0.6",
+   "name": "The Password Update",
+   "date": "2026-12-02",
+   "notes": [
+    "Strata asks for your password itself when your desktop has no password prompt (common on Hyprland and other tiling setups). It's used for the firewall button and for updates.",
+    "Updating works on Arch and CachyOS: Strata downloads the Arch package and installs it with pacman.",
+    "Update checks no longer stall on networks that don't like HTTP/2, and when one fails it says why."
+   ]
+  },
+  {
    "version": "1.0.5",
    "name": "The Connection Fix",
    "date": "2026-12-02",

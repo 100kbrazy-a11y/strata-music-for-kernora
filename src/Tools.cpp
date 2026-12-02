@@ -232,6 +232,7 @@ bool Updater::newer(const QString &a, const QString &b)
     return false;
 }
 
+static bool onArch() { return QFile::exists(QStringLiteral("/usr/bin/pacman")) && !QFile::exists(QStringLiteral("/usr/bin/apt-get")); }
 static QString debArch()
 {
     const QString a = QSysInfo::currentCpuArchitecture();
@@ -249,7 +250,7 @@ void Updater::check(bool silent)
     QNetworkReply *r = m_net.get(req);
     connect(r, &QNetworkReply::finished, this, [this, r, silent] {
         r->deleteLater();
-        if (r->error() != QNetworkReply::NoError) { m_error = QStringLiteral("Couldn't reach GitHub"); set(silent ? QStringLiteral("idle") : QStringLiteral("failed")); return; }
+        if (r->error() != QNetworkReply::NoError) { m_error = QStringLiteral("Couldn't reach GitHub: ") + r->errorString(); set(silent ? QStringLiteral("idle") : QStringLiteral("failed")); return; }
         QString best, bestName, bestNotes, bestAsset;
         for (const QJsonValue &v : QJsonDocument::fromJson(r->readAll()).array()) {
             const QJsonObject o = v.toObject();
@@ -260,7 +261,7 @@ void Updater::check(bool silent)
             QString asset;
             for (const QJsonValue &a : o.value("assets").toArray()) {
                 const QString n = a.toObject().value("name").toString();
-                if (n.endsWith('_' + debArch() + QStringLiteral(".deb"))) asset = a.toObject().value("browser_download_url").toString();
+                if (onArch() ? n.endsWith(QStringLiteral("-x86_64.pkg.tar.zst")) : n.endsWith('_' + debArch() + QStringLiteral(".deb"))) asset = a.toObject().value("browser_download_url").toString();
             }
             if (asset.isEmpty()) continue;
             best = ver; bestAsset = asset;
@@ -274,35 +275,53 @@ void Updater::check(bool silent)
     });
 }
 
-void Updater::install()
+void Updater::install() { download(); }
+
+void Updater::download()
 {
     if (m_asset.isEmpty()) return;
     const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/strata-music");
     QDir().mkpath(dir);
-    const QString file = dir + QStringLiteral("/strata-music_") + m_latest + '_' + debArch() + QStringLiteral(".deb");
+    m_file = dir + '/' + QUrl(m_asset).fileName();
     m_progress = 0;
     set(QStringLiteral("downloading"));
     QNetworkReply *r = m_net.get(Strata::request(QUrl(m_asset), 600000));
     connect(r, &QNetworkReply::downloadProgress, this, [this](qint64 a, qint64 b) { if (b > 0) { m_progress = double(a) / b; emit changed(); } });
-    connect(r, &QNetworkReply::finished, this, [this, r, file] {
+    connect(r, &QNetworkReply::finished, this, [this, r] {
         r->deleteLater();
         if (r->error() != QNetworkReply::NoError) { m_error = QStringLiteral("The download stopped: ") + r->errorString(); set(QStringLiteral("failed")); return; }
-        QFile f(file);
+        QFile f(m_file);
         if (!f.open(QIODevice::WriteOnly)) { m_error = QStringLiteral("Couldn't save the update"); set(QStringLiteral("failed")); return; }
         f.write(r->readAll());
         f.close();
-        set(QStringLiteral("installing"));
-        // the system asks for your password (polkit), then apt installs it like any other package
-        auto *p = new QProcess(this);
-        connect(p, &QProcess::finished, this, [this, p](int code) {
-            const QString err = QString::fromUtf8(p->readAllStandardError()).trimmed().section('\n', -1);
-            p->deleteLater();
-            if (code == 0) set(QStringLiteral("installed"));
-            else { m_error = code == 126 || code == 127 ? QStringLiteral("Installing was cancelled") : (err.isEmpty() ? QStringLiteral("Installing didn't finish") : err); set(QStringLiteral("failed")); }
-        });
-        p->start(QStringLiteral("pkexec"), {QStringLiteral("apt-get"), QStringLiteral("install"), QStringLiteral("-y"), QStringLiteral("--allow-downgrades"), file});
+        runInstall(QString());
     });
 }
+
+/** the system asks for your password (polkit); if there's no prompt to show, the app asks itself ("password" state) and uses sudo */
+void Updater::runInstall(const QString &password)
+{
+    set(QStringLiteral("installing"));
+    const bool arch = onArch();
+    const QString prog = arch ? QStringLiteral("pacman") : QStringLiteral("apt-get");
+    const QStringList args = arch ? QStringList{QStringLiteral("-U"), QStringLiteral("--noconfirm"), m_file}
+                                  : QStringList{QStringLiteral("install"), QStringLiteral("-y"), QStringLiteral("--allow-downgrades"), m_file};
+    QProcess *p = Strata::startAsRoot(this, prog, args, password);
+    auto started = std::make_shared<QProcess::ProcessError>(QProcess::UnknownError);
+    connect(p, &QProcess::errorOccurred, this, [started](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) *started = e; });
+    connect(p, &QProcess::finished, this, [this, p, started, password](int code) {
+        const QString err = QString::fromUtf8(p->readAllStandardError()).trimmed();
+        p->deleteLater();
+        if (code == 0) { set(QStringLiteral("installed")); return; }
+        if (password.isEmpty() && Strata::needsOwnPrompt(code, err, *started)) { m_error = QString(); set(QStringLiteral("password")); return; }
+        if (!password.isEmpty() && Strata::wrongPassword(err)) { m_error = QStringLiteral("That password didn't work"); set(QStringLiteral("password")); return; }
+        m_error = code == 126 ? QStringLiteral("Installing was cancelled") : (err.isEmpty() ? QStringLiteral("Installing didn't finish") : err.section('\n', -1));
+        set(QStringLiteral("failed"));
+    });
+}
+
+void Updater::installWithPassword(const QString &password) { runInstall(password); }
+void Updater::cancelPassword() { m_error = QStringLiteral("Installing was cancelled"); set(QStringLiteral("failed")); }
 
 void Updater::restart()
 {

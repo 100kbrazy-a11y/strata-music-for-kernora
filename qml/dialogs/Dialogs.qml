@@ -366,4 +366,32 @@ Item {
     // Strata Sphere: pair a phone
     function sphere() { sphereDlg.open() }
     SphereDialog { id: sphereDlg }
+
+    // ---------------------------------------------------------------- password (when the system has no prompt of its own to show)
+    property var passFn: null
+    property var passCancel: null
+    function password(title, msg, fn, cancelFn) {
+        passDlg.title = title; passDlg.message = msg; passField.text = ""; passFn = fn; passCancel = cancelFn || null; passDlg.open(); passField.forceActiveFocus()
+    }
+    MDialog {
+        id: passDlg
+        icon: "lock"
+        acceptText: "Continue"
+        onAccepted: if (root.passFn) root.passFn(passField.text)
+        onRejected: if (root.passCancel) root.passCancel()
+        Rectangle {
+            width: parent.width; height: 56; radius: 8; color: "transparent"
+            border.width: passField.activeFocus ? 2 : 1; border.color: passField.activeFocus ? Style.c.primary : Style.c.outline
+            B.TextField {
+                id: passField
+                anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
+                echoMode: TextInput.Password; placeholderText: "Password"
+                color: Style.c.onSurface; background: null; font.pixelSize: 16
+                onAccepted: { var f = root.passFn; passDlg.close(); if (f) f(text) }
+            }
+        }
+    }
+    Connections { target: Sphere; function onPasswordNeeded(e) { root.password("Allow your phone through the firewall", e || "Strata needs your computer's password to open its connection ports.", function(pw) { Sphere.openFirewallWithPassword(pw) }) } }
+    Connections { target: Updater
+        function onChanged() { if (Updater.state === "password") root.password("Install the update", Updater.error || "Strata needs your computer's password to install it.", function(pw) { Updater.installWithPassword(pw) }, function() { Updater.cancelPassword() }) } }
 }
