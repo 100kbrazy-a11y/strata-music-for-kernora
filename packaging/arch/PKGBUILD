@@ -20,7 +20,8 @@ options=('!debug')
 
 build() {
   rm -rf "$srcdir/tree"; mkdir -p "$srcdir/tree"
-  cp -a "$_src"/. "$srcdir/tree/"; rm -rf "$srcdir/tree/build" "$srcdir/tree/.git"
+  tar -C "$_src" --exclude=./build --exclude=./.git --exclude=./packaging/arch/src --exclude=./packaging/arch/pkg \
+      --exclude='*.pkg.tar.zst' -cf - . | tar -C "$srcdir/tree" -xf -
   cd "$srcdir/tree"
   (cd engine && npm ci --no-audit --no-fund && npx vite build)
   cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
