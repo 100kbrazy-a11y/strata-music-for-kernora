@@ -1,5 +1,7 @@
 #include "YouTube.h"
 #include "YtDlp.h"
+#include <QCoreApplication>
+#include <QUrl>
 #include <QElapsedTimer>
 #include "Common.h"
 #include "Library.h"
@@ -43,6 +45,11 @@ static QString safeName(QString s, const QString &fallback)
 YouTube::YouTube(QObject *parent) : QObject(parent)
 {
     s_yt = this;
+    // close the hidden YouTube page while the app is still quitting, before Qt's web engine shuts down
+    // (closing it afterwards, in the destructor, crashed Strata on the way out)
+    connect(qApp, &QCoreApplication::aboutToQuit, this, [this] { tearDown(QStringLiteral("quitting")); });
+    // and stop any running downloads (yt-dlp) so they don't outlive the app
+    connect(qApp, &QCoreApplication::aboutToQuit, this, [this] { for (Job &j : m_jobs) if (auto *p = qobject_cast<QProcess *>(j.reply.data())) p->kill(); });
     m_closer.setSingleShot(true);
     m_closer.setInterval(20000);
     connect(&m_closer, &QTimer::timeout, this, [this] { if (m_users == 0) tearDown(QStringLiteral("closed (not needed)")); });
@@ -51,7 +58,8 @@ YouTube::YouTube(QObject *parent) : QObject(parent)
     connect(&m_startTimeout, &QTimer::timeout, this, [this] { if (!m_ready) tearDown(QStringLiteral("The YouTube page didn't start")); });
 }
 
-YouTube::~YouTube() { tearDown(QStringLiteral("quitting")); }
+// (by the time this runs, Qt's web engine has already shut down: the page is closed while quitting, see the constructor)
+YouTube::~YouTube() { m_page = nullptr; m_channel = nullptr; m_profile = nullptr; }
 YouTube *YouTube::instance() { return s_yt; }
 
 bool YouTube::available() const { return QFile::exists(QStringLiteral(":/engine.js")); }
@@ -227,11 +235,74 @@ void YouTube::run(const QString &fn, const QVariant &arg, int timeoutMs, Done do
 
 // ---------------------------------------------------------------- for the pages
 
+/** runs yt-dlp for JSON (search results, a playlist's tracks) and hands back what it printed */
+void YouTube::dlpJson(const QStringList &extra, std::function<void(const QVariant &, const QString &)> done)
+{
+    QPointer<YouTube> self(this);
+    YtDlp::instance()->ensure([self, extra, done](const QString &err) {
+        if (!self) return;
+        const QString bin = YtDlp::instance()->binary();
+        if (bin.isEmpty()) { done({}, err.isEmpty() ? QStringLiteral("yt-dlp isn't available") : err); return; }
+        auto *p = new QProcess(self);
+        QObject::connect(p, &QProcess::finished, self, [p, done](int code) {
+            const QByteArray out = p->readAllStandardOutput(); const QString e = QString::fromUtf8(p->readAllStandardError()).trimmed();
+            p->deleteLater();
+            const QVariant v = QJsonDocument::fromJson(out).toVariant();
+            if (code != 0 || !v.isValid()) { done({}, e.section('\n', -1).isEmpty() ? QStringLiteral("yt-dlp failed") : e.section('\n', -1)); return; }
+            done(v, {});
+        });
+        QObject::connect(p, &QProcess::errorOccurred, self, [p, done](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) { p->deleteLater(); done({}, QStringLiteral("yt-dlp couldn't start")); } });
+        p->start(bin, YtDlp::instance()->baseArgs() + QStringList{"--flat-playlist", "-J", "--playlist-end", "30"} + extra);
+    });
+}
+
+/** yt-dlp's list entries in the shape the pages use: [{kind:"song", id, title, artist, album, duration, thumb}] */
+static QVariantList dlpSongs(const QVariant &v)
+{
+    QVariantList out;
+    for (const QVariant &e0 : v.toMap().value("entries").toList()) {
+        const QVariantMap e = e0.toMap();
+        const QString id = e.value("id").toString();
+        if (!QRegularExpression(QStringLiteral("^[\\w-]{11}$")).match(id).hasMatch()) continue;
+        QString artist = e.value("artists").toStringList().join(", ");
+        if (artist.isEmpty()) artist = e.value("artist").toString();
+        if (artist.isEmpty()) artist = e.value("channel").toString();
+        if (artist.isEmpty()) artist = e.value("uploader").toString();
+        artist.remove(QRegularExpression(QStringLiteral("\\s*-\\s*Topic$")));
+        const QVariantList th = e.value("thumbnails").toList();
+        const QString thumb = th.isEmpty() ? QStringLiteral("https://i.ytimg.com/vi/%1/hqdefault.jpg").arg(id) : th.last().toMap().value("url").toString();
+        out << QVariantMap{{"kind", "song"}, {"id", id}, {"title", e.value("title")}, {"artist", artist}, {"album", e.value("album").toString()},
+                           {"duration", e.value("duration").toDouble()}, {"thumb", thumb}, {"sub", artist}};
+    }
+    return out;
+}
+
 void YouTube::search(const QString &query, const QString &type, const QJSValue &callback)
 {
     QJSValue cb = callback;
-    run(QStringLiteral("search"), QVariantMap{{"q", query}, {"type", type.isEmpty() ? QStringLiteral("song") : type}}, 60000,
-        [cb](const QVariant &r, const QString &e) { QJSValue f = cb; if (f.isCallable() && Strata::engine()) f.call({Strata::engine()->toScriptValue(r), e}); });
+    searchCore(query, type, [cb](const QVariant &r, const QString &e) { QJSValue f = cb; if (f.isCallable() && Strata::engine()) f.call({Strata::engine()->toScriptValue(r), e}); });
+}
+
+void YouTube::searchCore(const QString &query, const QString &type, std::function<void(const QVariant &, const QString &)> give)
+{
+    QPointer<YouTube> self(this);
+    const QString t = type.isEmpty() ? QStringLiteral("song") : type;
+    run(QStringLiteral("search"), QVariantMap{{"q", query}, {"type", t}}, 60000, [self, query, t, give](const QVariant &r, const QString &e) {
+        if (!self) return;
+        if ((e.isEmpty() && !r.toList().isEmpty()) || t != QLatin1String("song")) { give(r, e); return; }
+        // the built-in search failed or found nothing: yt-dlp searches YouTube Music (then all of YouTube)
+        self->addLog(QStringLiteral("Searching with yt-dlp") + (e.isEmpty() ? QString() : QStringLiteral(" (") + e + QStringLiteral(")")));
+        const QString url = QStringLiteral("https://music.youtube.com/search?q=") + QString::fromUtf8(QUrl::toPercentEncoding(query)) + QStringLiteral("#songs");
+        self->dlpJson({url}, [self, query, give, e](const QVariant &v, const QString &e2) {
+            if (!self) return;
+            const QVariantList songs = dlpSongs(v);
+            if (!songs.isEmpty()) { give(songs, {}); return; }
+            self->dlpJson({QStringLiteral("ytsearch25:") + query}, [give, e, e2](const QVariant &v2, const QString &e3) {
+                const QVariantList s2 = dlpSongs(v2);
+                give(s2, s2.isEmpty() ? (e.isEmpty() ? (e3.isEmpty() ? e2 : e3) : e) : QString());
+            });
+        });
+    });
 }
 
 void YouTube::tracks(const QString &kind, const QString &id, const QString &artist, const QJSValue &callback)
@@ -256,8 +327,21 @@ void YouTube::link(const QString &url, const QJSValue &callback)
     }
     const QRegularExpressionMatch al = QRegularExpression(QStringLiteral("browse/(MPREb[\\w-]+)")).match(url);
     if (al.hasMatch()) { tracks(QStringLiteral("album"), al.captured(1), {}, callback); return; }
-    run(QStringLiteral("tracks"), QVariantMap{{"link", url}}, 180000,
-        [cb](const QVariant &r, const QString &e) { QJSValue f = cb; if (f.isCallable() && Strata::engine()) f.call({Strata::engine()->toScriptValue(r), e}); });
+    QPointer<YouTube> self(this);
+    run(QStringLiteral("tracks"), QVariantMap{{"link", url}}, 180000, [self, cb, url](const QVariant &r, const QString &e) {
+        auto give = [cb](const QVariant &x, const QString &er) { QJSValue f = cb; if (f.isCallable() && Strata::engine()) f.call({Strata::engine()->toScriptValue(x), er}); };
+        if (!self) return;
+        if (e.isEmpty() && !r.toMap().value("tracks").toList().isEmpty()) { give(r, e); return; }
+        self->addLog(QStringLiteral("Reading the link with yt-dlp"));
+        self->dlpJson({url}, [give, e](const QVariant &v, const QString &e2) {
+            const QVariantMap m = v.toMap();
+            QVariantList tracks = dlpSongs(v);
+            if (tracks.isEmpty() && QRegularExpression(QStringLiteral("^[\\w-]{11}$")).match(m.value("id").toString()).hasMatch())   // a single video
+                tracks = dlpSongs(QVariantMap{{"entries", QVariantList{m}}});
+            if (tracks.isEmpty()) { give({}, e.isEmpty() ? e2 : e); return; }
+            give(QVariantMap{{"title", m.value("title")}, {"tracks", tracks}}, {});
+        });
+    });
 }
 
 void YouTube::artist(const QString &id, const QJSValue &callback)
@@ -284,22 +368,33 @@ void YouTube::ping(const QString &url, const QJSValue &callback)
 
 void YouTube::test(const QJSValue &callback)
 {
+    // tests what downloads really use: the search (built-in, or yt-dlp), then yt-dlp finding a real song's audio
     QJSValue cb = callback;
     QPointer<YouTube> self(this);
-    run(QStringLiteral("ping"), QStringLiteral("https://www.youtube.com/generate_204"), 30000, [self, cb](const QVariant &p, const QString &pe) {
-      if (!self) return;
-      if (!pe.isEmpty()) { Strata::call(cb, QStringLiteral("This computer can't reach youtube.com: ") + pe + QStringLiteral(". Check the internet connection, a VPN or firewall, and the date and time.")); return; }
-      Q_UNUSED(p);
-      self->run(QStringLiteral("search"), QVariantMap{{"q", "never gonna give you up"}, {"type", "song"}}, 60000, [self, cb](const QVariant &r, const QString &e) {
+    searchCore(QStringLiteral("never gonna give you up"), QStringLiteral("song"), [self, cb](const QVariant &r, const QString &e) {
         if (!self) return;
         const QVariantList list = r.toList();
-        if (!e.isEmpty() || list.isEmpty()) { Strata::call(cb, QStringLiteral("Search failed: ") + (e.isEmpty() ? QStringLiteral("no results") : e)); return; }
+        if (list.isEmpty()) { Strata::call(cb, QStringLiteral("Search failed: ") + (e.isEmpty() ? QStringLiteral("no results") : e) + QStringLiteral(". Check the internet connection, a VPN or firewall, and the date and time.")); return; }
         const QString vid = list.first().toMap().value("id").toString();
-        self->run(QStringLiteral("audio"), vid, 120000, [cb](const QVariant &a, const QString &e2) {
-            if (!e2.isEmpty()) { Strata::call(cb, QStringLiteral("Search works, but finding the audio failed: ") + e2); return; }
-            Strata::call(cb, QStringLiteral("Everything works (search and audio via %1)").arg(a.toMap().value("client").toString()));
+        YtDlp::instance()->ensure([self, cb, vid](const QString &err) {
+            if (!self) return;
+            const QString bin = YtDlp::instance()->binary();
+            if (bin.isEmpty()) { Strata::call(cb, QStringLiteral("Search works, but downloads can't: ") + err); return; }
+            auto *p = new QProcess(self);
+            QObject::connect(p, &QProcess::finished, self, [p, cb](int code) {
+                const QString out = QString::fromUtf8(p->readAllStandardOutput()).trimmed(), e = QString::fromUtf8(p->readAllStandardError()).trimmed();
+                p->deleteLater();
+                const QString ver = out.section('\n', 0, 0), fmt = out.section('\n', 1).trimmed();
+                const bool deno = !YtDlp::instance()->deno().isEmpty();
+                if (code == 0 && !fmt.isEmpty())
+                    Strata::call(cb, QStringLiteral("Everything works: search, and downloads with yt-dlp %1%2 (audio found: %3)").arg(ver, deno ? QStringLiteral(" and Deno") : QStringLiteral(", without Deno"), fmt));
+                else Strata::call(cb, QStringLiteral("Search works, but yt-dlp couldn't get the audio: ") + e.section('\n', -1)
+                                      + (e.contains(QLatin1String("not a bot")) ? QStringLiteral(". Sign in to YouTube in Firefox or Chrome on this computer, then try again.") : QString()));
+            });
+            // its version, then a dry run on a real song: it finds the audio without saving anything
+            p->start(QStringLiteral("sh"), QStringList{QStringLiteral("-c"), QStringLiteral("\"$0\" --version && exec \"$0\" \"$@\""), bin}
+                     + YtDlp::instance()->baseArgs() + QStringList{"--simulate", "--print", "%(format_id)s %(ext)s", "-f", "bestaudio/best", QStringLiteral("https://music.youtube.com/watch?v=") + vid});
         });
-      });
     });
 }
 
@@ -460,7 +555,7 @@ static QStringList browsersHere()
     return out;
 }
 
-void YouTube::startJobDlp(const QString &id, int browser)
+void YouTube::startJobDlp(const QString &id, int browser, int plan)
 {
     Job *j = job(id);
     if (!j) return;
@@ -469,13 +564,17 @@ void YouTube::startJobDlp(const QString &id, int browser)
     QStringList args = YtDlp::instance()->baseArgs();
     const QStringList browsers = browsersHere();
     if (browser >= 0 && browser < browsers.size()) args << "--cookies-from-browser" << browsers[browser];
+    // YouTube treats its player types differently and changes which ones work; each plan asks as a different one
+    if (plan == 1) args << "--extractor-args" << "youtube:player_client=tv,web_safari";
+    else if (plan == 2) args << "--extractor-args" << "youtube:player_client=mweb,android_vr";
+    args << "--retries" << "5" << "--fragment-retries" << "5" << "--socket-timeout" << "20";
     args << "--no-simulate" << "--newline" << "--progress"
          << "--progress-template" << "download:PROGRESS %(progress.downloaded_bytes)s %(progress.total_bytes,progress.total_bytes_estimate)s"
          << "--print" << "before_dl:META\t%(ext)s\t%(title)s\t%(artist,creator,uploader)s\t%(album)s\t%(thumbnail)s"
          << "--print" << "after_move:FILE\t%(filepath)s"
          << "-f" << "bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio/best"
          << "-o" << tmpDir + QStringLiteral("/%(id)s.%(ext)s")
-         << QStringLiteral("https://music.youtube.com/watch?v=") + id;
+         << (plan == 0 ? QStringLiteral("https://music.youtube.com/watch?v=") : QStringLiteral("https://www.youtube.com/watch?v=")) + id;
     auto *p = new QProcess(this);
     j->reply = p;
     j->state = QStringLiteral("downloading");
@@ -500,7 +599,7 @@ void YouTube::startJobDlp(const QString &id, int browser)
             else if (!l.isEmpty()) *errs += l + '\n';
         }
     });
-    connect(p, &QProcess::finished, this, [self, p, id, info, file, errs, browser, browsers](int code, QProcess::ExitStatus st) {
+    connect(p, &QProcess::finished, this, [self, p, id, info, file, errs, browser, browsers, plan](int code, QProcess::ExitStatus st) {
         p->deleteLater();
         if (!self) return;
         Job *j = self->job(id);
@@ -511,7 +610,13 @@ void YouTube::startJobDlp(const QString &id, int browser)
             // YouTube wants a signed-in browser: try each one on this computer before giving up on yt-dlp
             if ((errs->contains(QLatin1String("not a bot")) || errs->contains(QLatin1String("Sign in"))) && browser + 1 < browsers.size()) {
                 self->addLog(QStringLiteral("YouTube asked to sign in: using ") + browsers[browser + 1].section(':', 0, 0) + QStringLiteral("'s YouTube sign-in"));
-                self->startJobDlp(id, browser + 1);
+                self->startJobDlp(id, browser + 1, plan);
+                return;
+            }
+            // anything else (no usable format, a player change, a hiccup): ask as a different YouTube player
+            if (plan < 2) {
+                self->addLog(QStringLiteral("Trying again a different way (%1 of 3)").arg(plan + 2));
+                self->startJobDlp(id, browser, plan + 1);
                 return;
             }
             self->addLog(QStringLiteral("Trying the built-in downloader"));

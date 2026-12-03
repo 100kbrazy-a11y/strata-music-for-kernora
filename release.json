@@ -2,6 +2,19 @@
  "format": "Version numbers are MAJOR.MINOR.PATCH (big redesign . new features . fixes). Every update has a name. Newest first. Bump this file to ship an update: CI builds the .deb files and publishes the release linux-vX.Y.Z.",
  "releases": [
   {
+   "version": "1.0.11",
+   "name": "The Connected Update",
+   "date": "2026-12-03",
+   "notes": [
+    "Strata Sphere settings now work like the phone's: for each connected phone you see what it's playing (with play, pause and skip), its songs, Get its music, Send your music to it, Get single songs, and Play on this computer. (Needs Strata 2.27 on the phone, open or playing.)",
+    "YouTube downloads try harder: when one way of fetching is refused, Strata asks YouTube as two other kinds of player before giving up, uses your system's yt-dlp if it can't download its own, and unpacks Deno with whatever tool your system has.",
+    "Search keeps working when the built-in YouTube search breaks: yt-dlp searches YouTube Music instead. Pasted links get the same backup.",
+    "Settings › YouTube › Test now tests real downloads (yt-dlp finds the audio of a real song) and tells you exactly what's wrong.",
+    "Fixed Strata crashing on the way out after you'd used YouTube.",
+    "The full player no longer lets clicks and scrolling through to the page behind it, and the media bar lights up under the pointer instead of the rows behind it."
+   ]
+  },
+  {
    "version": "1.0.10",
    "name": "The Together Update",
    "date": "2026-12-02",

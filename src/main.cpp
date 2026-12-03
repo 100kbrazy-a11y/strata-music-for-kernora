@@ -52,6 +52,7 @@ int main(int argc, char *argv[])
     args.addVersionOption();
     args.addOption({QStringLiteral("restarted"), QStringLiteral("Started again after an update.")});
     args.addOption({QStringLiteral("yt-download"), QStringLiteral("Download one YouTube video id and quit (used by the build checks)."), QStringLiteral("id")});
+    args.addOption({QStringLiteral("yt-search"), QStringLiteral("(build checks) search YouTube for this and quit."), QStringLiteral("query")});
     args.addOption({QStringLiteral("sphere-job"), QStringLiteral("(build checks) after 3 s, ask a paired phone (key:what) to do something."), QStringLiteral("job")});
     args.addOption({QStringLiteral("tour"), QStringLiteral("Open every page once and quit (used by the build checks).")});
     args.addPositionalArgument(QStringLiteral("files"), QStringLiteral("Songs, folders or music packs to add and play."));
@@ -60,7 +61,7 @@ int main(int argc, char *argv[])
     for (const QString &f : args.positionalArguments()) files << (QFileInfo::exists(f) ? QFileInfo(f).absoluteFilePath() : f);
 
     // one Strata at a time: a second start hands its files to the first and leaves
-    if (!args.isSet(QStringLiteral("tour")) && !args.isSet(QStringLiteral("yt-download"))) {
+    if (!args.isSet(QStringLiteral("tour")) && !args.isSet(QStringLiteral("yt-download")) && !args.isSet(QStringLiteral("yt-search"))) {
         QLocalSocket probe;
         probe.connectToServer(serverName());
         if (probe.waitForConnected(400)) {
@@ -158,6 +159,17 @@ int main(int argc, char *argv[])
     }
     if (prefs->value(QStringLiteral("autoUpdate")).toBool()) QTimer::singleShot(8000, updater, [updater] { updater->check(true); });
     Q_UNUSED(lyrics); Q_UNUSED(online); Q_UNUSED(tools); Q_UNUSED(youtube); Q_UNUSED(discord); Q_UNUSED(notifier);
+    if (args.isSet(QStringLiteral("yt-search"))) {
+        const QString q = args.value(QStringLiteral("yt-search"));
+        QObject::connect(YouTube::instance(), &YouTube::logChanged, &app, [] { const QStringList l = YouTube::instance()->log(); if (!l.isEmpty()) qInfo("yt-log: %s", qPrintable(l.last())); });
+        if (q == QLatin1String("--test")) QTimer::singleShot(0, [&engine] {
+            YouTube::instance()->test(engine.evaluate(QStringLiteral("(function(m) { console.info('yt-test:', m); Qt.quit() })")));
+        }); else QTimer::singleShot(0, [q, &engine] {
+            QJSValue cb = engine.evaluate(QStringLiteral("(function(r, e) { console.info('yt-search:', e ? 'FAILED ' + e : r.length + ' results, first: ' + (r[0] ? r[0].title + ' / ' + r[0].artist + ' / ' + r[0].id : '-')); Qt.quit() })"));
+            YouTube::instance()->search(q, QStringLiteral("song"), cb);
+        });
+        QTimer::singleShot(200000, [] { qInfo("yt-search: TIMEOUT"); QCoreApplication::exit(3); });
+    }
     if (args.isSet(QStringLiteral("sphere-job"))) {
         const QString j = args.value(QStringLiteral("sphere-job"));
         QTimer::singleShot(3000, [j] {

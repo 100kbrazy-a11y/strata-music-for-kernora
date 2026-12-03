@@ -6,6 +6,7 @@
 #include <QObject>
 #include <QNetworkAccessManager>
 #include <functional>
+#include <memory>
 
 class YtDlp : public QObject {
     Q_OBJECT

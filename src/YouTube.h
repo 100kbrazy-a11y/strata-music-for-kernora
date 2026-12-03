@@ -107,6 +107,8 @@ private:
     };
     QList<Job> m_jobs;
     Job *job(const QString &id);
-    void startJobDlp(const QString &id, int browser = -1);
+    void startJobDlp(const QString &id, int browser = -1, int plan = 0);
+    void searchCore(const QString &query, const QString &type, std::function<void(const QVariant &, const QString &)> give);
+    void dlpJson(const QStringList &extra, std::function<void(const QVariant &, const QString &)> done);
     void startJobEngine(const QString &id);
 };
