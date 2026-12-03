@@ -142,6 +142,31 @@ B.ApplicationWindow {
             radioWatch.pending = r.tracks.slice(0, 10).map(function(t) { return t.id })
         })
     }
+    // a YouTube Music artist from search: the same choices as the phone (Play Top Songs, Add to Queue, Download Everything, Open Artist)
+    function ytArtistMenu(r, x, y) {
+        menu.show([
+            { icon: "play_arrow", text: "Play Top Songs", run: function() { ytArtistTop(r, "now") } },
+            { icon: "queue_music", text: "Add to Queue", run: function() { ytArtistTop(r, "queue") } },
+            { icon: "download", text: "Download Everything", run: function() { YouTube.downloadArtist(r.id); toast("Downloading everything by " + r.title, "Downloads", function() { go("downloads") }) } },
+            { separator: true },
+            { icon: "artist", text: "Open Artist", run: function() { open("ytartist", { artistId: r.id, title: r.title }) } }
+        ], x, y, app.contentItem)
+    }
+    function ytArtistTop(r, how) {
+        toast("Getting " + r.title + "'s top songs…")
+        YouTube.artist(r.id, function(a, err) {
+            var top = a && a.top ? a.top.slice(0, 10) : []
+            if (err || top.length === 0) { toast(err ? "Couldn't read the artist: " + err : "No songs found for " + r.title); return }
+            if (how === "now") { YouTube.playNow(top[0]); top = top.slice(1) }
+            // songs you already have join the queue now; the rest join as they finish downloading
+            var have = [], get = []
+            top.forEach(function(t) { var id = YouTube.libraryIdFor(t.id); if (id) have.push(id); else get.push(t) })
+            if (have.length) Player.addToQueue(have)
+            if (get.length) { YouTube.download(get); radioWatch.pending = radioWatch.pending.concat(get.map(function(t) { return t.id })) }
+            toast(how === "now" ? "Playing " + r.title + "'s top songs (the rest join the queue as they download)"
+                                : r.title + "'s top songs join the queue as they're ready", "Downloads", function() { go("downloads") })
+        })
+    }
     // songs from a radio join the queue as they finish downloading
     Connections {
         id: radioWatch

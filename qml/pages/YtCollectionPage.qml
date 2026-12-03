@@ -10,12 +10,12 @@ Item {
     property string title: ""
     property string artist: ""
     property string thumb: ""
-    property var data: null
-    property var tracks: data ? data.tracks : []
-    property bool loading: !data
+    property var info: null          // (not "data": that is every item's list of children, and taking it left the page empty)
+    property var tracks: info ? info.tracks : []
+    property bool loading: !info
     property string error: ""
     Component.onCompleted: {
-        if (data) { if (!title) title = data.title; if (!thumb && tracks.length) thumb = tracks[0].thumb; return }
+        if (info) { if (!title) title = info.title; if (!thumb && tracks.length) thumb = tracks[0].thumb; return }
         YouTube.tracks(kind, collectionId, artist, function(r, err) {
             loading = false
             if (err) { error = err; return }

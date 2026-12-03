@@ -2,6 +2,15 @@
  "format": "Version numbers are MAJOR.MINOR.PATCH (big redesign . new features . fixes). Every update has a name. Newest first. Bump this file to ship an update: CI builds the .deb files and publishes the release linux-vX.Y.Z.",
  "releases": [
   {
+   "version": "1.0.15",
+   "name": "The Artist Menu",
+   "date": "2026-12-03",
+   "notes": [
+    "Clicking an artist in Search & Download now shows what you can do, like on the phone: Play Top Songs, Add to Queue, Download Everything or Open Artist.",
+    "YouTube artist, album and playlist pages show again (they were opening empty), and if YouTube can't be reached they say why, with a Try again button."
+   ]
+  },
+  {
    "version": "1.0.14",
    "name": "The Seasons Update",
    "date": "2026-12-03",

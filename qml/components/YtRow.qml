@@ -9,6 +9,8 @@ Item {
     readonly property string have: item.kind === "song" || !item.kind ? (YouTube.downloads.length >= 0 && Library.revision >= 0 ? YouTube.libraryIdFor(item.id) : "") : ""
     readonly property var job: { var d = YouTube.downloads; for (var i = 0; i < d.length; ++i) if (d[i].id === item.id) return d[i]; return null }
     signal open()
+    signal menu(real x, real y)        // artists: clicking shows what you can do instead of opening a page
+    function act(mx, my, from) { if (item.kind === "artist") { var p = from.mapToItem(null, mx, my); root.menu(p.x, p.y) } else root.open() }
     height: 68
     Rectangle { anchors.fill: parent; anchors.leftMargin: 4; anchors.rightMargin: 4; radius: 14; color: "transparent"
         StateLayer { radius: 14; hovered: m.containsMouse; pressed: m.pressed } }
@@ -37,8 +39,8 @@ Item {
         LoadingIndicator { visible: !!root.job && root.job.state !== "done" && root.job.state !== "failed"; size: 32; anchors.verticalCenter: parent.verticalCenter }
         IconButton { visible: root.item.kind === "song"; icon: "play_arrow"; iconFill: true; kind: "tonal"; tip: root.have ? "Play" : "Download and play"; onClicked: YouTube.playNow(root.item); anchors.verticalCenter: parent.verticalCenter }
         IconButton { visible: root.item.kind === "song" && !root.have; icon: root.job && root.job.state === "failed" ? "refresh" : "download"; tip: "Download"; enabled: !root.job || root.job.state === "failed"; onClicked: root.job ? YouTube.retry(root.item.id) : YouTube.download([root.item]); anchors.verticalCenter: parent.verticalCenter }
-        IconButton { visible: root.item.kind !== "song"; icon: "chevron_right"; onClicked: root.open(); anchors.verticalCenter: parent.verticalCenter }
+        IconButton { id: openBtn; visible: root.item.kind !== "song"; icon: root.item.kind === "artist" ? "more_vert" : "chevron_right"; onClicked: root.act(openBtn.width / 2, openBtn.height, openBtn); anchors.verticalCenter: parent.verticalCenter }
     }
     MouseArea { id: m; anchors.fill: parent; z: -1; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-        onClicked: root.item.kind === "song" ? (root.have ? Player.playSong(root.have) : YouTube.playNow(root.item)) : root.open() }
+        onClicked: (ev) => root.item.kind === "song" ? (root.have ? Player.playSong(root.have) : YouTube.playNow(root.item)) : root.act(ev.x, ev.y, m) }
 }

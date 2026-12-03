@@ -36,8 +36,8 @@ Item {
             YouTube.link(q, function(r, err) {
                 loading = false
                 if (err) { error = "Couldn't open the link: " + err; return }
-                if (r.isArtist) app.open("ytartist", { artistId: r.id, data: r })
-                else app.open("ytcollection", { data: r, kind: r.tracks && r.tracks.length === 1 ? "song" : "playlist" })
+                if (r.isArtist) app.open("ytartist", { artistId: r.id, info: r })
+                else app.open("ytcollection", { info: r, kind: r.tracks && r.tracks.length === 1 ? "song" : "playlist" })
             })
             return
         }
@@ -111,6 +111,7 @@ Item {
         delegate: YtRow {
             width: ListView.view.width - 32; x: 16
             item: modelData
+            onMenu: (x, y) => app.ytArtistMenu(modelData, x, y)
             onOpen: {
                 if (modelData.kind === "artist") app.open("ytartist", { artistId: modelData.id, title: modelData.title })
                 else app.open("ytcollection", { kind: modelData.kind, collectionId: modelData.id, title: modelData.title, artist: modelData.artist, thumb: modelData.thumb })
