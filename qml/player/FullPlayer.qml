@@ -35,7 +35,8 @@ Item {
     property string settledPage: page
     onPageChanged: settleTimer.restart()
     Timer { id: settleTimer; interval: Style.motion ? 420 : 0; onTriggered: root.settledPage = root.page }
-    Binding { target: Player; property: "spectrumActive"; value: root.shown && Prefs.showVisualizer && (root.settledPage === "now" || root.page === "now") }
+    // the visualizer runs on every page of the player (Lyrics, Now Playing, Artist), so swiping never starts or stops it
+    Binding { target: Player; property: "spectrumActive"; value: root.shown && Prefs.showVisualizer }
 
     Keys.onLeftPressed: page = pageList[Math.max(0, pageIndex - 1)]
     Keys.onRightPressed: page = pageList[Math.min(pageList.length - 1, pageIndex + 1)]
@@ -73,7 +74,7 @@ Item {
             Season { anchors.fill: parent }
             Visualizer {
                 // fades with the page instead of popping; fully hidden (and not painting) anywhere else
-                property real show: Prefs.showVisualizer && root.page === "now" && root.shown ? 1 : 0
+                property real show: Prefs.showVisualizer && root.shown ? 1 : 0
                 Behavior on show { NumberAnimation { duration: Style.medium; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeInOut } }
                 visible: show > 0.01
                 anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom

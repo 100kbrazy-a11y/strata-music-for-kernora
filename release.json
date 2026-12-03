@@ -11,7 +11,8 @@
     "Search keeps working when the built-in YouTube search breaks: yt-dlp searches YouTube Music instead. Pasted links get the same backup.",
     "Settings › YouTube › Test now tests real downloads (yt-dlp finds the audio of a real song) and tells you exactly what's wrong.",
     "Fixed Strata crashing on the way out after you'd used YouTube.",
-    "The full player no longer lets clicks and scrolling through to the page behind it, and the media bar lights up under the pointer instead of the rows behind it."
+    "The full player no longer lets clicks and scrolling through to the page behind it, and the media bar lights up under the pointer instead of the rows behind it.",
+    "The visualizer shows on every page of the player (Lyrics, Now Playing and Artist), not just Now Playing."
    ]
   },
   {
