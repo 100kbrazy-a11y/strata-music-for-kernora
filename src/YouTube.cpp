@@ -297,9 +297,16 @@ void YouTube::searchCore(const QString &query, const QString &type, std::functio
             if (!self) return;
             const QVariantList songs = dlpSongs(v);
             if (!songs.isEmpty()) { give(songs, {}); return; }
-            self->dlpJson({QStringLiteral("ytsearch25:") + query}, [give, e, e2](const QVariant &v2, const QString &e3) {
+            self->addLog(QStringLiteral("yt-dlp, YouTube Music: ") + (e2.isEmpty() ? QStringLiteral("no results") : e2));
+            self->dlpJson({QStringLiteral("ytsearch25:") + query}, [self, give, e, e2](const QVariant &v2, const QString &e3) {
                 const QVariantList s2 = dlpSongs(v2);
-                give(s2, s2.isEmpty() ? (e.isEmpty() ? (e3.isEmpty() ? e2 : e3) : e) : QString());
+                if (!s2.isEmpty()) { give(s2, {}); return; }
+                if (self) self->addLog(QStringLiteral("yt-dlp, YouTube: ") + (e3.isEmpty() ? QStringLiteral("no results") : e3));
+                // every way tried, every reason given
+                QStringList why;
+                if (!e.isEmpty()) why << QStringLiteral("built-in search: ") + e;
+                if (!e2.isEmpty()) why << QStringLiteral("yt-dlp: ") + e2; else if (!e3.isEmpty()) why << QStringLiteral("yt-dlp: ") + e3;
+                give(s2, why.join(QStringLiteral("; ")));
             });
         });
     });

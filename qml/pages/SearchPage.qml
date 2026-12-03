@@ -11,14 +11,22 @@ Item {
     ArtistList { id: artists; query: page.q.length > 0 ? page.q : "\u0001" }
     property var yt: []
     property bool ytLoading: false
+    property string ytError: ""
+    property string ytStatus: ""
+    Connections { target: YouTube; function onLogChanged() { if (page.ytLoading && YouTube.log.length) page.ytStatus = String(YouTube.log[YouTube.log.length - 1]).replace(/^\d\d:\d\d:\d\d /, "") } }
     Timer {
         id: ytTimer
         interval: 500
         onTriggered: {
             if (page.q.length < 2 || !Prefs.ytInSearch || !YouTube.available) { page.yt = []; return }
             var asked = page.q
-            page.ytLoading = true
-            YouTube.search(asked, "song", function(r, err) { if (asked !== page.q) return; page.ytLoading = false; page.yt = err ? [] : r.slice(0, 8) })
+            page.ytLoading = true; page.ytError = ""; page.ytStatus = ""
+            YouTube.search(asked, "song", function(r, err) {
+                if (asked !== page.q) return
+                page.ytLoading = false
+                page.yt = err || !r ? [] : r.slice(0, 8)
+                page.ytError = err ? "YouTube Music search failed: " + err : (!r || r.length === 0) ? "YouTube Music found nothing for “" + asked + "”" : ""
+            })
         }
     }
     onQChanged: { ytTimer.restart(); if (q.length > 2) saveTimer.restart() }
@@ -91,9 +99,11 @@ Item {
                     spacing: 12; height: 48
                     MText { text: "From YouTube Music"; role: "titleLarge"; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
                     LoadingIndicator { visible: page.ytLoading; size: 32; anchors.verticalCenter: parent.verticalCenter }
+                    MText { visible: page.ytLoading; text: page.ytStatus; role: "bodyMedium"; color: Style.c.onSurfaceVariant; elide: Text.ElideRight; width: 420; anchors.verticalCenter: parent.verticalCenter }
                 }
+                MText { visible: page.ytError !== "" && !page.ytLoading; width: parent.width; text: page.ytError; role: "bodyLarge"; color: Style.c.error; wrapMode: Text.Wrap }
                 Repeater { model: page.yt; delegate: YtRow { width: parent.width; item: modelData } }
-                MButton { text: "More on YouTube Music"; icon: "travel_explore"; kind: "tonal"; onClicked: app.go("youtube", { initialQuery: page.q }) }
+                MButton { text: "More on YouTube Music"; icon: "travel_explore"; kind: "tonal"; onClicked: app.go("youtube", undefined, true) }   // (the search bar keeps the words, and that page searches them)
             }
         }
     }

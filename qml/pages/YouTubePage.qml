@@ -14,9 +14,20 @@ Item {
     property string error: ""
     property string asked: ""
 
+    // the sidebar's search bar is the search bar: this page searches whatever's typed there
+    readonly property string q: app.search.trim()
+    property string status: ""          // what's happening right now, from YouTube's own log
+    property var trail: []              // the last steps, shown with an error so it's clear what went wrong
+    Connections { target: YouTube; function onLogChanged() { if (!page.loading) return; var l = YouTube.log; if (l.length) page.status = String(l[l.length - 1]).replace(/^\d\d:\d\d:\d\d /, ""); page.trail = l.slice(-6) } }
+    Timer { id: typing; interval: 700; onTriggered: if (page.visible && page.q.length >= 2 && page.q !== page.asked) page.go() }
+    onQChanged: if (visible) typing.restart()
+    Connections { target: app; function onSearchSubmitted() { if (page.visible) { typing.stop(); page.go() } } }
+    onVisibleChanged: if (visible && q && q !== asked) go()
+
     function go() {
-        var q = input.text.trim()
+        var q = page.q
         if (!q) return
+        status = "Starting…"; trail = []
         asked = q
         error = ""
         loading = true
@@ -24,15 +35,21 @@ Item {
         if (/^https?:\/\//.test(q) || /youtu/.test(q)) {
             YouTube.link(q, function(r, err) {
                 loading = false
-                if (err) { error = err; return }
+                if (err) { error = "Couldn't open the link: " + err; return }
                 if (r.isArtist) app.open("ytartist", { artistId: r.id, data: r })
                 else app.open("ytcollection", { data: r, kind: r.tracks && r.tracks.length === 1 ? "song" : "playlist" })
             })
             return
         }
-        YouTube.search(q, type, function(r, err) { if (q !== page.asked) return; loading = false; if (err) error = err; else results = r })
+        YouTube.search(q, type, function(r, err) {
+            if (q !== page.asked) return
+            loading = false
+            if (err) error = "Search failed: " + err
+            else if (!r || r.length === 0) error = "YouTube Music found nothing for “" + q + "”"
+            else results = r
+        })
     }
-    Component.onCompleted: if (initialQuery) { input.text = initialQuery; go() }
+    Component.onCompleted: if (initialQuery) app.search = initialQuery
 
     ListView {
         id: list
@@ -58,25 +75,9 @@ Item {
                     MText { text: "Find songs, albums, playlists and artists on YouTube Music, or paste a link"; role: "bodyLarge"; color: Style.c.onSurfaceVariant }
                 }
             }
-            Rectangle {
-                x: 36; width: Math.min(720, parent.width - 72); height: 64; radius: 32
-                color: Style.c.surfaceContainerHighest
-                Icon { id: si; x: 22; anchors.verticalCenter: parent.verticalCenter; name: "search"; color: Style.c.onSurfaceVariant }
-                B.TextField {
-                    id: input
-                    anchors.left: si.right; anchors.leftMargin: 10; anchors.right: goBtn.left; anchors.rightMargin: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    background: null
-                    font.family: Style.font; font.pixelSize: 18
-                    color: Style.c.onSurface
-                    placeholderText: "Artist, song, album… or a YouTube link"
-                    placeholderTextColor: Style.c.onSurfaceVariant
-                    selectionColor: Style.alpha(Style.c.primary, 0.35)
-                    onAccepted: page.go()
-                    Component.onCompleted: forceActiveFocus()
-                }
-                MButton { id: goBtn; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; text: "Search"; onClicked: page.go() }
-            }
+            MText { x: 36; width: parent.width - 72; wrapMode: Text.Wrap; role: "titleMedium"
+                text: page.q ? (page.loading ? "Searching for “" + page.q + "”" : page.asked ? "Results for “" + page.asked + "”" : "Press Enter to search for “" + page.q + "”")
+                             : "Type in the search bar at the top left: a song, album, artist… or paste a YouTube link" }
             ButtonGroup {
                 x: 36
                 options: [{ text: "Songs", icon: "music_note", value: "song" }, { text: "Albums", icon: "album", value: "album" }, { text: "Playlists", icon: "queue_music", value: "playlist" }, { text: "Artists", icon: "artist", value: "artist" }]
@@ -87,9 +88,18 @@ Item {
                 x: 36; spacing: 12
                 visible: page.loading
                 LoadingIndicator { size: 40 }
-                MText { text: "Asking YouTube Music…"; role: "bodyLarge"; color: Style.c.onSurfaceVariant; anchors.verticalCenter: parent.verticalCenter }
+                MText { text: page.status || "Asking YouTube Music…"; width: Math.min(640, list.width - 150); elide: Text.ElideRight; role: "bodyLarge"; color: Style.c.onSurfaceVariant; anchors.verticalCenter: parent.verticalCenter }
             }
-            MText { x: 36; visible: page.error !== ""; width: parent.width - 72; text: page.error; role: "bodyLarge"; color: Style.c.error; wrapMode: Text.Wrap }
+            // every error, with what led up to it
+            Column {
+                x: 36; width: parent.width - 72; spacing: 8
+                visible: page.error !== ""
+                MText { width: parent.width; text: page.error; role: "bodyLarge"; color: Style.c.error; wrapMode: Text.Wrap }
+                MText { width: parent.width; visible: page.trail.length > 0; text: "What happened:\n" + page.trail.join("\n"); role: "bodySmall"; font.family: "monospace"; color: Style.c.onSurfaceVariant; wrapMode: Text.Wrap }
+                Row { spacing: 8
+                    MButton { text: "Try again"; icon: "refresh"; kind: "tonal"; onClicked: page.go() }
+                    MButton { text: "Test YouTube"; icon: "troubleshoot"; kind: "text"; onClicked: app.go("settings", { page: "downloads" }) } }
+            }
             Row {
                 x: 36; spacing: 8
                 visible: page.type === "song" && page.results.length > 1

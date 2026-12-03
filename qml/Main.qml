@@ -24,7 +24,8 @@ B.ApplicationWindow {
     property bool queueOpen: false
     readonly property bool narrow: width < 1080
     property string section: Prefs.startTab || "home"
-    property string search: ""
+    property string search: ""           // what's typed in the sidebar's search bar (the one search bar: it drives YouTube search too)
+    signal searchSubmitted()             // Enter in that bar
     property int pageDepth: stack.depth
 
     // ---------------------------------------------------------------- navigation
@@ -55,14 +56,14 @@ B.ApplicationWindow {
         if (o) { o.visible = false; kept[key] = o }
         return o
     }
-    function go(key, extra) {
+    function go(key, extra, keepFocus) {
         section = key
         playerOpen = false
         var reuse = keepAlive.indexOf(key) >= 0 && (!extra || Object.keys(extra).length === 0)
         var item = reuse ? keptPage(key) : null
         if (item) stack.replace(null, item, {}, B.StackView.Immediate)
         else stack.replace(null, pages[key], propsFor(key, extra), B.StackView.Immediate)
-        stack.currentItem.forceActiveFocus()
+        if (!keepFocus) stack.currentItem.forceActiveFocus()   // (not while typing in the search bar: it kept only the first letter)
     }
     function open(key, extra) {
         playerOpen = false

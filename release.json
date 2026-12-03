@@ -2,6 +2,16 @@
  "format": "Version numbers are MAJOR.MINOR.PATCH (big redesign . new features . fixes). Every update has a name. Newest first. Bump this file to ship an update: CI builds the .deb files and publishes the release linux-vX.Y.Z.",
  "releases": [
   {
+   "version": "1.0.13",
+   "name": "The Search Fix",
+   "date": "2026-12-03",
+   "notes": [
+    "The search bar keeps everything you type (it used to stop after the first letter until you clicked it again).",
+    "One search bar: the one in the sidebar. On Search & Download it searches YouTube Music (as you type, or press Enter), and More on YouTube Music carries your words over.",
+    "YouTube search shows what it's doing as it goes, and when something fails it shows the error from every way it tried, with the steps that led there, Try again and Test YouTube."
+   ]
+  },
+  {
    "version": "1.0.12",
    "name": "The Play On Update",
    "date": "2026-12-03",

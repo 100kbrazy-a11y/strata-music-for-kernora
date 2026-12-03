@@ -64,14 +64,20 @@ Item {
                 background: null
                 font.family: Style.font; font.pixelSize: 16
                 color: Style.c.onSurface
-                placeholderText: "Search your music"
+                placeholderText: app.section === "youtube" ? "Search YouTube Music or paste a link" : "Search your music"
                 placeholderTextColor: Style.c.onSurfaceVariant
                 selectionColor: Style.alpha(Style.c.primary, 0.35)
                 onTextChanged: {
                     app.search = text
-                    if (text.length > 0 && app.section !== "search") { root.beforeSearch = app.section.indexOf(":") >= 0 ? "home" : app.section; app.go("search") }
-                    else if (text.length === 0 && app.section === "search") app.go(root.beforeSearch)
+                    if (!activeFocus) return                       // (changed from elsewhere, e.g. "More on YouTube Music")
+                    // on Search & Download the bar searches YouTube Music; anywhere else it opens Search, keeping the typing here
+                    if (app.section === "youtube") return
+                    if (text.length > 0 && app.section !== "search") { root.beforeSearch = app.section.indexOf(":") >= 0 ? "home" : app.section; app.go("search", undefined, true) }
+                    else if (text.length === 0 && app.section === "search") app.go(root.beforeSearch, undefined, true)
                 }
+                Connections { target: app; function onSearchChanged() { if (searchInput.text !== app.search) searchInput.text = app.search } }
+                Keys.onReturnPressed: app.searchSubmitted()
+                Keys.onEnterPressed: app.searchSubmitted()
                 Keys.onEscapePressed: { text = ""; focus = false }
             }
             IconButton { id: clearBtn; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; icon: "close"; size: 36; visible: searchInput.text !== ""; onClicked: searchInput.text = "" }
