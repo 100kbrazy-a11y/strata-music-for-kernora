@@ -23,6 +23,15 @@ Item {
         border.width: 1
         border.color: Style.alpha(Style.c.outlineVariant, 0.4)
 
+        // the bar is a surface of its own: the pointer over it lights it up gently and never reaches the rows behind
+        MouseArea { anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.AllButtons; onWheel: (w) => w.accepted = true }
+        HoverHandler { id: barHover }
+        Rectangle {
+            anchors.fill: parent; radius: parent.radius; color: Style.c.onSurface
+            opacity: barHover.hovered ? 0.06 : 0
+            Behavior on opacity { NumberAnimation { duration: Style.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut } }
+        }
+
         Item {
             id: songArea
             x: 12

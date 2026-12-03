@@ -52,6 +52,7 @@ int main(int argc, char *argv[])
     args.addVersionOption();
     args.addOption({QStringLiteral("restarted"), QStringLiteral("Started again after an update.")});
     args.addOption({QStringLiteral("yt-download"), QStringLiteral("Download one YouTube video id and quit (used by the build checks)."), QStringLiteral("id")});
+    args.addOption({QStringLiteral("sphere-job"), QStringLiteral("(build checks) after 3 s, ask a paired phone (key:what) to do something."), QStringLiteral("job")});
     args.addOption({QStringLiteral("tour"), QStringLiteral("Open every page once and quit (used by the build checks).")});
     args.addPositionalArgument(QStringLiteral("files"), QStringLiteral("Songs, folders or music packs to add and play."));
     args.process(app);
@@ -157,6 +158,15 @@ int main(int argc, char *argv[])
     }
     if (prefs->value(QStringLiteral("autoUpdate")).toBool()) QTimer::singleShot(8000, updater, [updater] { updater->check(true); });
     Q_UNUSED(lyrics); Q_UNUSED(online); Q_UNUSED(tools); Q_UNUSED(youtube); Q_UNUSED(discord); Q_UNUSED(notifier);
+    if (args.isSet(QStringLiteral("sphere-job"))) {
+        const QString j = args.value(QStringLiteral("sphere-job"));
+        QTimer::singleShot(3000, [j] {
+            Sphere *sp = Sphere::instance();
+            const QString key = j.section(':', 0, 0), what = j.section(':', 1);
+            if (what == QLatin1String("push")) sp->getFromPhone(key); else if (what == QLatin1String("pull")) sp->sendToPhone(key); else sp->phoneControl(key, what);
+            qInfo("sphere-job: queued %s, phone missing here %d", qPrintable(what), sp->phoneMissingHere(key));
+        });
+    }
     if (args.isSet(QStringLiteral("yt-download"))) {   // build check: one real download, end to end
         const QString vid = args.value(QStringLiteral("yt-download"));
         QObject::connect(YouTube::instance(), &YouTube::logChanged, &app, [] { const QStringList l = YouTube::instance()->log(); if (!l.isEmpty()) qInfo("yt-log: %s", qPrintable(l.last())); });

@@ -6,6 +6,8 @@
 // the phone got when it paired; phones can be forgotten in Settings. It also says "I'm here" on UDP 8738 every few
 // seconds, so a phone finds the computer again when its address changes.
 #pragma once
+#include <QSet>
+#include <QHash>
 #include <QObject>
 #include <QTcpServer>
 #include <QUdpSocket>
@@ -48,7 +50,20 @@ public:
     Q_INVOKABLE void openFirewallWithPassword(const QString &password);
     Q_INVOKABLE void forget(const QString &key);
 
+    // ---- what a paired phone told this computer (it reports while Strata is open on it), and things to ask it to do
+    /** {title, artist, album, playing, pos, dur, at, cover (file url or "")}: what's playing on that phone */
+    Q_INVOKABLE QVariantMap phoneNow(const QString &key) const;
+    /** that phone's songs: [{id, title, artist, album, dur, here (this computer has it too)}] */
+    Q_INVOKABLE QVariantList phoneSongs(const QString &key) const;
+    Q_INVOKABLE int phoneMissingHere(const QString &key) const;     // phone songs this computer doesn't have
+    Q_INVOKABLE int phoneMissingThere(const QString &key) const;    // computer songs that phone doesn't have
+    Q_INVOKABLE void phoneControl(const QString &key, const QString &what);       // play, pause, toggle, next, previous
+    Q_INVOKABLE void playPhoneHere(const QString &key);                           // the phone's song carries on here
+    Q_INVOKABLE void getFromPhone(const QString &key, const QStringList &phoneIds = {});  // empty: everything this computer lacks
+    Q_INVOKABLE void sendToPhone(const QString &key, const QStringList &ids = {});        // empty: everything that phone lacks
+
 signals:
+    void phoneReport(const QString &key);
     void passwordNeeded(const QString &error);
     void changed();
     void pairChanged();
@@ -86,11 +101,17 @@ private:
     QString m_code;
     QString m_id;
     int m_rev = 1;
-    struct Waiter { QPointer<QTcpSocket> sock; int rev; qint64 deadline; };
+    struct Waiter { QPointer<QTcpSocket> sock; int rev; qint64 deadline; QString key; };
     QList<Waiter> m_waiters;
     QTimer m_waitTimer;
     QVariantList m_phones;
     QHash<QString, qint64> m_seen;
+    QHash<QString, QVariantMap> m_now;        // per phone: what it's playing
+    QHash<QString, QVariantList> m_songs;     // per phone: its songs
+    QHash<QString, QVariantList> m_jobs;      // per phone: what it's been asked to do and hasn't done yet
+    void queueJob(const QString &key, QVariantMap job);
+    QVariantMap stateFor(const QString &key) const;
+    QSet<QString> songKeysHere() const;
     QHash<QTcpSocket *, Conn *> m_conns;
     int m_badTries = 0;
     qint64 m_lockedUntil = 0;

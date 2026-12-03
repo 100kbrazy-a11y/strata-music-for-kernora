@@ -432,12 +432,43 @@ void Sphere::handle(QTcpSocket *s, Conn *c)
         return;
     }
 
-    if (authorise(c).isEmpty()) { replyJson(s, QVariantMap{{"error", "pair"}}, 401); return; }
+    const QString who = authorise(c);
+    if (who.isEmpty()) { replyJson(s, QVariantMap{{"error", "pair"}}, 401); return; }
 
     if (p == "/state") {
         const int since = c->query.queryItemValue("since").toInt();
-        if (since > 0 && since >= m_rev) { m_waiters << Waiter{s, since, nowMs() + 25000}; return; }   // long poll: answers when something changes
-        replyJson(s, state());
+        // long poll: answers when something changes (or when this phone has been asked to do something)
+        if (since > 0 && since >= m_rev && m_jobs.value(who).isEmpty()) { m_waiters << Waiter{s, since, nowMs() + 25000, who}; return; }
+        replyJson(s, stateFor(who));
+        return;
+    }
+    // the phone tells this computer what it's playing and what songs it has, so the settings here can show and sync them
+    if (p == "/phone/report" && m == "POST") {
+        const QVariantMap b = QJsonDocument::fromJson(c->tmp ? (c->tmp->flush(), c->tmp->seek(0), c->tmp->readAll()) : c->body).toVariant().toMap();
+        if (b.contains("now")) { QVariantMap n = b.value("now").toMap(); n["at"] = double(nowMs()); n["cover"] = m_now.value(who).value("cover"); if (n.value("id") != m_now.value(who).value("id")) n["cover"] = QString(); m_now[who] = n; }
+        if (b.contains("songs")) m_songs[who] = b.value("songs").toList();
+        replyJson(s, QVariantMap{{"ok", true}});
+        emit phoneReport(who);
+        return;
+    }
+    if (p == "/phone/cover" && m == "POST") {
+        const QByteArray img = c->tmp ? (c->tmp->flush(), c->tmp->seek(0), c->tmp->readAll()) : c->body;
+        const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/strata-music/phones");
+        QDir().mkpath(dir);
+        const QString f = dir + '/' + who.left(12) + '-' + QString::number(nowMs()) + QStringLiteral(".jpg");
+        QFile out(f);
+        if (!img.isEmpty() && out.open(QIODevice::WriteOnly)) { out.write(img); out.close();
+            const QString old = QUrl(m_now.value(who).value("cover").toString()).toLocalFile(); if (!old.isEmpty()) QFile::remove(old);
+            m_now[who]["cover"] = QUrl::fromLocalFile(f).toString(); emit phoneReport(who); }
+        replyJson(s, QVariantMap{{"ok", true}});
+        return;
+    }
+    if (p == "/phone/ack" && m == "POST") {
+        const QStringList done = QJsonDocument::fromJson(c->body).toVariant().toMap().value("ids").toStringList();
+        QVariantList left;
+        for (const QVariant &j : m_jobs.value(who)) if (!done.contains(j.toMap().value("job").toString())) left << j;
+        m_jobs[who] = left;
+        replyJson(s, QVariantMap{{"ok", true}});
         return;
     }
     if (p == "/library") { replyJson(s, library()); return; }
@@ -606,13 +637,99 @@ void Sphere::command(const QVariantMap &m)
 
 void Sphere::bump() { m_bumpTimer.start(); }
 
+QVariantMap Sphere::stateFor(const QString &key) const
+{
+    QVariantMap st = state();
+    const QVariantList jobs = m_jobs.value(key);
+    if (!jobs.isEmpty()) st["jobs"] = jobs;
+    return st;
+}
+
+void Sphere::queueJob(const QString &key, QVariantMap job)
+{
+    job["job"] = QString::number(nowMs()) + QString::number(QRandomGenerator::global()->bounded(1000));
+    m_jobs[key] << job;
+    flushWaiters();   // a phone waiting for news hears it straight away
+}
+
+// a song's identity across devices: its title and first artist, lower-case, letters and digits only
+static QString songKey(const QString &title, const QString &artist)
+{
+    auto tidy = [](QString t) {
+        t = t.toLower();
+        t.remove(QRegularExpression(QStringLiteral(R"(\s*[\(\[](feat|ft|with|remaster|official|audio|lyrics?|explicit)[^\)\]]*[\)\]])")));
+        t.replace(QRegularExpression(QStringLiteral(R"([^\p{L}\p{N}]+)")), QStringLiteral(" "));
+        return t.trimmed();
+    };
+    QString a = artist;
+    for (const char *sep : {",", " & ", " feat", " ft.", " x ", ";", " / "}) { const int i = a.indexOf(QLatin1String(sep), 0, Qt::CaseInsensitive); if (i > 0) a = a.left(i); }
+    return tidy(title) + QChar(1) + tidy(a);
+}
+
+QSet<QString> Sphere::songKeysHere() const
+{
+    QSet<QString> out;
+    for (const QVariant &v : library().value("songs").toList()) { const QVariantMap m = v.toMap(); out << songKey(m.value("title").toString(), m.value("artist").toString()); }
+    return out;
+}
+
+QVariantMap Sphere::phoneNow(const QString &key) const { return m_now.value(key); }
+
+QVariantList Sphere::phoneSongs(const QString &key) const
+{
+    const QSet<QString> here = songKeysHere();
+    QVariantList out;
+    for (const QVariant &v : m_songs.value(key)) { QVariantMap m = v.toMap(); m["here"] = here.contains(songKey(m.value("title").toString(), m.value("artist").toString())); out << m; }
+    return out;
+}
+
+int Sphere::phoneMissingHere(const QString &key) const
+{
+    const QSet<QString> here = songKeysHere(); int n = 0;
+    for (const QVariant &v : m_songs.value(key)) { const QVariantMap m = v.toMap(); if (!here.contains(songKey(m.value("title").toString(), m.value("artist").toString()))) ++n; }
+    return n;
+}
+
+int Sphere::phoneMissingThere(const QString &key) const
+{
+    if (!m_songs.contains(key)) return 0;
+    QSet<QString> there; for (const QVariant &v : m_songs.value(key)) { const QVariantMap m = v.toMap(); there << songKey(m.value("title").toString(), m.value("artist").toString()); }
+    int n = 0;
+    for (const QVariant &v : library().value("songs").toList()) { const QVariantMap m = v.toMap(); if (!there.contains(songKey(m.value("title").toString(), m.value("artist").toString()))) ++n; }
+    return n;
+}
+
+void Sphere::phoneControl(const QString &key, const QString &what) { queueJob(key, {{"do", what}}); }
+void Sphere::playPhoneHere(const QString &key) { queueJob(key, {{"do", "handoff"}}); emit message(tr("Asking the phone…")); }
+
+void Sphere::getFromPhone(const QString &key, const QStringList &phoneIds)
+{
+    QStringList ids = phoneIds;
+    if (ids.isEmpty()) for (const QVariant &v : phoneSongs(key)) { const QVariantMap m = v.toMap(); if (!m.value("here").toBool()) ids << m.value("id").toString(); }
+    if (ids.isEmpty()) { emit message(tr("This computer already has all of them")); return; }
+    queueJob(key, {{"do", "push"}, {"ids", ids}});
+    emit message(tr("Asking the phone to send %n song(s)…", nullptr, ids.size()));
+}
+
+void Sphere::sendToPhone(const QString &key, const QStringList &ids0)
+{
+    QStringList ids = ids0;
+    if (ids.isEmpty()) {
+        QSet<QString> there; for (const QVariant &v : m_songs.value(key)) { const QVariantMap m = v.toMap(); there << songKey(m.value("title").toString(), m.value("artist").toString()); }
+        for (const QVariant &v : library().value("songs").toList()) { const QVariantMap m = v.toMap(); if (!there.contains(songKey(m.value("title").toString(), m.value("artist").toString()))) ids << m.value("id").toString(); }
+    }
+    if (ids.isEmpty()) { emit message(tr("The phone already has all of them")); return; }
+    queueJob(key, {{"do", "pull"}, {"ids", ids}});
+    emit message(tr("Sending %n song(s) to the phone…", nullptr, ids.size()));
+}
+
 void Sphere::flushWaiters()
 {
     const qint64 t = nowMs();
     for (int i = m_waiters.size() - 1; i >= 0; --i) {
         Waiter w = m_waiters[i];
         if (!w.sock || w.sock->state() != QAbstractSocket::ConnectedState) { m_waiters.removeAt(i); continue; }
-        if (w.rev < m_rev || t > w.deadline) { m_waiters.removeAt(i); replyJson(w.sock, state()); }
+        if (w.rev < m_rev || t > w.deadline || !m_jobs.value(w.key).isEmpty()) { m_waiters.removeAt(i); replyJson(w.sock, stateFor(w.key)); }
     }
 }
 

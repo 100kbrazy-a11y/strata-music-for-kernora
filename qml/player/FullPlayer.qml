@@ -18,6 +18,15 @@ Item {
     signal closeRequested()
 
     visible: reveal > 0.001
+
+    // underneath everything in the player: catches the clicks, scrolling and hovering that its controls don't use,
+    // so nothing reaches the songs and pages behind it
+    MouseArea {
+        anchors.fill: parent; z: -1
+        enabled: root.visible
+        hoverEnabled: true; acceptedButtons: Qt.AllButtons; preventStealing: true
+        onWheel: (w) => w.accepted = true
+    }
     enabled: shown
     Behavior on reveal { NumberAnimation { duration: Style.ms(520); easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeOut } }
     onShownChanged: { if (shown) { page = Prefs.startPage; forceActiveFocus() } }
