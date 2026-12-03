@@ -9,7 +9,7 @@ Page {
         color: Style.c.tertiaryContainer
         clip: true
         MaterialShape { width: 260; height: 260; x: parent.width - 200; y: -40; shape: "sunny"; color: Style.alpha(Style.c.onTertiaryContainer, 0.08)
-            RotationAnimation on rotation { from: 0; to: 360; duration: 40000; loops: Animation.Infinite; running: Style.motion } }
+            RotationAnimation on rotation { paused: running && !Frames.drawing; from: 0; to: 360; duration: 40000; loops: Animation.Infinite; running: Style.motion } }
         Row {
             x: 28; anchors.verticalCenter: parent.verticalCenter; spacing: 24
             MaterialShape { width: 96; height: 96; shape: "cookie9"; color: Style.c.tertiary

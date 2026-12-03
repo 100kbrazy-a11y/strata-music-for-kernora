@@ -134,7 +134,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 16
                             Cover { width: 300; height: 300; source: Player.current.cover || ""; shape: Prefs.coverShape; tint: root.cs.primaryContainer; onTint: root.cs.onPrimaryContainer
-                                RotationAnimation on rotation { from: 0; to: 360; duration: 30000; loops: Animation.Infinite; running: Player.playing && Prefs.spinCover && Style.motion && root.shown && root.page === "lyrics" } }
+                                RotationAnimation on rotation { paused: running && !Frames.drawing; from: 0; to: 360; duration: 30000; loops: Animation.Infinite; running: Player.playing && Prefs.spinCover && Style.motion && root.shown && root.page === "lyrics" } }
                             MText { width: parent.width; text: Player.current.title || ""; role: "headlineSmall"; color: root.cs.onSurface; wrapMode: Text.Wrap; maximumLineCount: 2 }
                             MText { width: parent.width; text: Player.current.artist || ""; role: "titleMedium"; color: root.cs.primary }
                             MiniControls { cs: root.cs }

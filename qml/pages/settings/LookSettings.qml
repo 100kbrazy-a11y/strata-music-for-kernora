@@ -54,8 +54,8 @@ Page {
             MSwitch { checked: Prefs.motion; onToggled: (on) => Prefs.motion = on } }
         SettingRow { title: "Shapes in the background"; help: "Big soft shapes drifting behind the app"
             MSwitch { checked: Prefs.backgroundShapes; onToggled: (on) => Prefs.backgroundShapes = on } }
-        SettingRow { title: "Seasonal effects"; help: "Falling leaves in autumn, snow in winter (Automatic follows the date)"
-            ButtonGroup { options: [{ text: "Automatic", value: "auto" }, { text: "Leaves", value: "leaves" }, { text: "Snow", value: "snow" }, { text: "Off", value: "off" }]; value: Prefs.leaves; onPicked: (v) => Prefs.leaves = v } }
+        SettingRow { title: "Seasonal effects"; help: "Things drifting down behind the player. Automatic follows the date: autumn leaves go from yellow to orange to brown, then winter snow, spring flowers and summer umbrellas"
+            ButtonGroup { options: [{ text: "Automatic", value: "auto" }, { text: "Autumn", value: "leaves" }, { text: "Winter", value: "snow" }, { text: "Spring", value: "spring" }, { text: "Summer", value: "summer" }, { text: "Off", value: "off" }]; value: Prefs.leaves; onPicked: (v) => Prefs.leaves = v } }
     }
     SettingGroup {
         title: "Lists"

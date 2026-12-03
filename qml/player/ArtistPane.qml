@@ -28,7 +28,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 20
             Cover { width: parent.width; height: width; source: root.pic !== "" ? root.pic : (Player.current.cover || ""); shape: Style.shapeFor(root.name); placeholder: "artist"; tint: root.cs.tertiaryContainer; onTint: root.cs.onTertiaryContainer
-                RotationAnimation on rotation { from: 0; to: 360; duration: 60000; loops: Animation.Infinite; running: root.active && Style.motion } }
+                RotationAnimation on rotation { paused: running && !Frames.drawing; from: 0; to: 360; duration: 60000; loops: Animation.Infinite; running: root.active && Style.motion } }
             MText { width: parent.width; text: root.name; role: "displaySmall"; font.weight: Font.DemiBold; color: root.cs.onSurface; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap }
             MText { width: parent.width; text: Style.plural(root.info.count || 0, "song") + " in your library"; role: "bodyLarge"; color: root.cs.onSurfaceVariant; horizontalAlignment: Text.AlignHCenter }
             Row {

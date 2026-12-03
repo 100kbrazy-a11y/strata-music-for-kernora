@@ -52,7 +52,7 @@ Item {
                         anchors.fill: parent
                         shape: Style.shapeFor(page.info.name || "x")
                         color: page.smart ? Style.c.tertiaryContainer : Style.c.primaryContainer
-                        RotationAnimation on rotation { from: 0; to: 360; duration: 45000; loops: Animation.Infinite; running: Style.motion && page.visible }
+                        RotationAnimation on rotation { paused: running && !Frames.drawing; from: 0; to: 360; duration: 45000; loops: Animation.Infinite; running: Style.motion && page.visible }
                     }
                     Grid {
                         visible: (page.info.covers || []).length >= 4

@@ -43,7 +43,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 source: Player.current.cover || ""
                 shape: Prefs.coverShape
-                RotationAnimation on rotation { from: 0; to: 360; duration: 20000; loops: Animation.Infinite; running: Player.playing && Prefs.spinCover && Style.motion }
+                RotationAnimation on rotation { paused: running && !Frames.drawing; from: 0; to: 360; duration: 20000; loops: Animation.Infinite; running: Player.playing && Prefs.spinCover && Style.motion }
             }
             Column {
                 anchors.left: cover.right; anchors.leftMargin: 14

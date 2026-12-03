@@ -23,7 +23,7 @@ Item {
         shape: root.seq[root.step % root.seq.length]
         shapeTo: root.seq[(root.step + 1) % root.seq.length]
         morph: 0
-        RotationAnimation on rotation { from: 0; to: 360; duration: 4200; loops: Animation.Infinite; running: root.running }
+        RotationAnimation on rotation { paused: running && !Frames.drawing; from: 0; to: 360; duration: 4200; loops: Animation.Infinite; running: root.running }
         SequentialAnimation on morph {
             running: root.running
             loops: Animation.Infinite

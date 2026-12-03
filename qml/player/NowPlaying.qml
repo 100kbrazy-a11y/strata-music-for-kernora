@@ -30,7 +30,7 @@ Item {
             onTint: root.cs.onPrimaryContainer
             scale: Player.playing ? 1 : 0.9
             Behavior on scale { enabled: Style.motion; SpringAnimation { spring: Style.springSlow.s; damping: Style.springSlow.d; epsilon: 0.001 } }
-            RotationAnimation on rotation { from: 0; to: 360; duration: 32000; loops: Animation.Infinite; running: Player.playing && Prefs.spinCover && Style.motion && root.active }
+            RotationAnimation on rotation { paused: running && !Frames.drawing; from: 0; to: 360; duration: 32000; loops: Animation.Infinite; running: Player.playing && Prefs.spinCover && Style.motion && root.active }
         }
         // a quick bounce of shapes when the song changes
         SequentialAnimation {

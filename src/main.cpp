@@ -11,6 +11,7 @@
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include "Frames.h"
 #include <QUrl>
 #include <unistd.h>
 
@@ -118,6 +119,8 @@ int main(int argc, char *argv[])
     qmlRegisterSingletonInstance("Strata.Core", 1, 0, "Discord", discord);
     qmlRegisterSingletonInstance("Strata.Core", 1, 0, "Notifier", notifier);
     qmlRegisterSingletonInstance("Strata.Core", 1, 0, "Sphere", sphere);
+    auto *frames = new Frames(&app);
+    qmlRegisterSingletonInstance("Strata.Core", 1, 0, "Frames", frames);
 
     QQmlApplicationEngine engine;
     Strata::engine() = &engine;
@@ -128,7 +131,8 @@ int main(int argc, char *argv[])
     if (engine.rootObjects().isEmpty()) return 1;
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());   // (null when a test file is loaded)
 
-    if (window) new Momentum(window);   // wheel scrolling with momentum
+    if (window) new Momentum(window);
+    frames->attach(window);   // wheel scrolling with momentum
 
     auto raise = [window] { if (window) { window->show(); window->raise(); window->requestActivate(); } };
     QObject::connect(mpris, &Mpris::raiseRequested, &app, raise);

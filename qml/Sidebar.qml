@@ -42,7 +42,7 @@ Item {
                 shape: "cookie9"
                 color: Style.c.primary
                 anchors.verticalCenter: parent.verticalCenter
-                RotationAnimation on rotation { from: 0; to: 360; duration: 24000; loops: Animation.Infinite; running: Player.playing && Style.motion }
+                RotationAnimation on rotation { paused: running && !Frames.drawing; from: 0; to: 360; duration: 24000; loops: Animation.Infinite; running: Player.playing && Style.motion }
                 Icon { anchors.centerIn: parent; name: "music_note"; fill: true; size: 24; color: Style.c.onPrimary; rotation: -logo.rotation }
             }
             MText { visible: !root.rail; text: "Strata Music"; role: "titleLarge"; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
@@ -184,7 +184,7 @@ Item {
         spacing: 4
         IconButton { icon: "settings"; size: 48; tipAbove: true; toggle: true; selected: root.current === "settings"; tip: "Settings"; onClicked: app.go("settings") }
         IconButton { visible: Library.scanning; icon: "refresh"; size: 48; tipAbove: true; tip: Library.scanStatus
-            RotationAnimation on rotation { from: 0; to: 360; duration: 1200; loops: Animation.Infinite; running: Library.scanning } }
+            RotationAnimation on rotation { paused: running && !Frames.drawing; from: 0; to: 360; duration: 1200; loops: Animation.Infinite; running: Library.scanning } }
         IconButton { visible: Updater.state === "available"; icon: "update"; kind: "tonal"; size: 48; tipAbove: true; tip: "Update to " + Updater.latest; onClicked: app.go("settings", { page: "updates" }) }
     }
 }

@@ -150,6 +150,9 @@ B.ApplicationWindow {
         function onDownloaded(ytId, songId) { var i = radioWatch.pending.indexOf(ytId); if (i >= 0) { radioWatch.pending.splice(i, 1); Player.addToQueue([songId]) } }
     }
 
+    // keep frames coming while something spins with the music (see Frames.h)
+    property FrameUser _spinFrames: FrameUser { active: Style.motion && Player.playing }
+
     // ---------------------------------------------------------------- layout
     ShapesBackground {
         anchors.fill: parent
@@ -275,7 +278,7 @@ B.ApplicationWindow {
             spacing: 16
             MaterialShape { width: 120; height: 120; shape: "flower"; color: Style.c.primary; anchors.horizontalCenter: parent.horizontalCenter
                 Icon { anchors.centerIn: parent; name: "library_add"; size: 48; color: Style.c.onPrimary }
-                RotationAnimation on rotation { from: 0; to: 360; duration: 8000; loops: Animation.Infinite; running: dropHint.visible && Style.motion } }
+                RotationAnimation on rotation { paused: running && !Frames.drawing; from: 0; to: 360; duration: 8000; loops: Animation.Infinite; running: dropHint.visible && Style.motion } }
             MText { text: "Drop to add to your library"; role: "headlineSmall"; color: Style.c.onPrimaryContainer; anchors.horizontalCenter: parent.horizontalCenter }
             MText { text: "Songs, folders, music packs (.zip) and playlists (.m3u)"; role: "bodyLarge"; color: Style.c.onPrimaryContainer; anchors.horizontalCenter: parent.horizontalCenter }
         }

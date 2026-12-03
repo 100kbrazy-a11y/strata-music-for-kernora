@@ -354,7 +354,7 @@ Item {
                         x: 20 + index * (parent.width - 140) / 4; y: index % 2 ? 50 : 10
                         shape: modelData
                         color: [Style.c.primary, Style.c.tertiaryContainer, Style.c.secondaryContainer, Style.c.primaryContainer, Style.c.tertiary][index]
-                        RotationAnimation on rotation { from: 0; to: index % 2 ? -360 : 360; duration: 16000 + index * 3000; loops: Animation.Infinite; running: welcomeDlg.visible && Style.motion }
+                        RotationAnimation on rotation { paused: running && !Frames.drawing; from: 0; to: index % 2 ? -360 : 360; duration: 16000 + index * 3000; loops: Animation.Infinite; running: welcomeDlg.visible && Style.motion }
                     }
                 }
             }

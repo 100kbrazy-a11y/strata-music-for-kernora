@@ -16,7 +16,7 @@ Prefs::Prefs(QObject *parent) : QQmlPropertyMap(this, parent), m_store(QStringLi
         {"themeMode", "system"},         // system, dark, light
         {"motion", true},                // moving shapes, springs, wavy seek bar
         {"backgroundShapes", true},
-        {"leaves", "auto"},              // auto (autumn), on, off
+        {"leaves", "auto"},              // auto (by the date), leaves (autumn), snow (winter), spring, summer, off
         {"density", "comfortable"},      // comfortable, compact
         {"coverShape", "cookie9"},       // the player's cover shape
         {"spinCover", true},

@@ -43,7 +43,7 @@ Item {
                         placeholder: "album"
                         tint: page.cs.primaryContainer; onTint: page.cs.onPrimaryContainer
                         anchors.verticalCenter: parent.verticalCenter
-                        RotationAnimation on rotation { from: 0; to: 360; duration: 30000; loops: Animation.Infinite; running: page.isPlaying && Player.playing && Style.motion }
+                        RotationAnimation on rotation { paused: running && !Frames.drawing; from: 0; to: 360; duration: 30000; loops: Animation.Infinite; running: page.isPlaying && Player.playing && Style.motion }
                     }
                     Column {
                         anchors.verticalCenter: parent.verticalCenter

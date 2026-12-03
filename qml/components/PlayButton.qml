@@ -22,7 +22,7 @@ Item {
         Behavior on color { ColorAnimation { duration: Style.ms(500); easing.type: Easing.BezierSpline; easing.bezierCurve: Style.easeInOut } }
         scale: mouse.pressed ? 0.88 : mouse.containsMouse ? 1.05 : 1
         Behavior on scale { enabled: Style.motion; SpringAnimation { spring: Style.springFast.s; damping: Style.springFast.d; epsilon: 0.002 } }
-        RotationAnimation on rotation { from: 0; to: 360; duration: 16000; loops: Animation.Infinite; running: root.playing && Style.motion }
+        RotationAnimation on rotation { paused: running && !Frames.drawing; from: 0; to: 360; duration: 16000; loops: Animation.Infinite; running: root.playing && Style.motion }
     }
     Icon {
         anchors.centerIn: parent

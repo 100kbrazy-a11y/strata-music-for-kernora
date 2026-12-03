@@ -78,7 +78,7 @@ Item {
                             source: page.heroCovers[index] || ""
                             tint: [Style.c.primaryContainer, Style.c.tertiaryContainer, Style.c.secondaryContainer][index]
                             onTint: [Style.c.onPrimaryContainer, Style.c.onTertiaryContainer, Style.c.onSecondaryContainer][index]
-                            RotationAnimation on rotation { from: index * 40; to: index * 40 + (index === 1 ? -360 : 360); duration: 40000 + index * 9000; loops: Animation.Infinite; running: Style.motion && page.visible }
+                            RotationAnimation on rotation { paused: running && !Frames.drawing; from: index * 40; to: index * 40 + (index === 1 ? -360 : 360); duration: 40000 + index * 9000; loops: Animation.Infinite; running: Style.motion && page.visible }
                             SequentialAnimation on y {
                                 running: Style.motion && page.visible; loops: Animation.Infinite
                                 NumberAnimation { to: spots[index][1] - 10; duration: 3000 + index * 700; easing.type: Easing.InOutSine }

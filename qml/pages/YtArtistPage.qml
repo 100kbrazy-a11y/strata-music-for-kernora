@@ -25,7 +25,7 @@ Item {
                 Row {
                     x: 40; anchors.verticalCenter: parent.verticalCenter; spacing: 32
                     Cover { width: 220; height: 220; source: page.data ? page.data.thumb : ""; shape: Style.shapeFor(page.title); placeholder: "artist"
-                        RotationAnimation on rotation { from: 0; to: 360; duration: 50000; loops: Animation.Infinite; running: Style.motion && page.visible } }
+                        RotationAnimation on rotation { paused: running && !Frames.drawing; from: 0; to: 360; duration: 50000; loops: Animation.Infinite; running: Style.motion && page.visible } }
                     Column {
                         anchors.verticalCenter: parent.verticalCenter; spacing: 10
                         MText { text: "ARTIST · YOUTUBE MUSIC"; role: "labelLarge"; color: Style.c.primary; font.letterSpacing: 1.2 }

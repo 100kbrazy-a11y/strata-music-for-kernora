@@ -33,7 +33,7 @@ Item {
                 Item {
                     width: 220; height: 220
                     MaterialShape { anchors.fill: parent; shape: "sunny"; color: Style.c.primaryContainer
-                        RotationAnimation on rotation { from: 0; to: 360; duration: 40000; loops: Animation.Infinite; running: Style.motion && page.visible } }
+                        RotationAnimation on rotation { paused: running && !Frames.drawing; from: 0; to: 360; duration: 40000; loops: Animation.Infinite; running: Style.motion && page.visible } }
                     Column { anchors.centerIn: parent
                         MText { anchors.horizontalCenter: parent.horizontalCenter; text: (page.r.minutes || 0).toLocaleString(Qt.locale(), "f", 0); role: "displayMedium"; font.weight: Font.Bold; color: Style.c.onPrimaryContainer }
                         MText { anchors.horizontalCenter: parent.horizontalCenter; text: "minutes"; role: "titleMedium"; color: Style.c.onPrimaryContainer } }

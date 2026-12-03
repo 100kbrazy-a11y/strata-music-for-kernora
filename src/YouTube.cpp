@@ -176,7 +176,10 @@ void YouTube::onMessage(const QString &json)
 void YouTube::pageFetch(int id, const QString &url, const QString &method, const QJsonObject &headers, const QString &body)
 {
     // the page's requests go out from here: no cross-site blocking, no cookies
-    QNetworkRequest req(QUrl{url});
+    QString to = url;
+    if (qEnvironmentVariableIsSet("STRATA_YT_NET"))   // (build checks) send the page's requests to a local test server
+        to.replace(QRegularExpression(QStringLiteral("^https://[^/]+")), qEnvironmentVariable("STRATA_YT_NET"));
+    QNetworkRequest req(QUrl{to});
     req.setTransferTimeout(40000);
     req.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);   // Qt's HTTP/2 can stall against Google's servers; HTTP/1.1 is fine here
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
@@ -202,13 +205,16 @@ void YouTube::pageFetch(int id, const QString &url, const QString &method, const
         QString js;
         const int status = r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         if (r->error() != QNetworkReply::NoError && status == 0) {
-            js = QStringLiteral("__fxe(%1,%2)").arg(id).arg(jsq(r->errorString()));
+            // built by joining, never QString::arg chains: a "%3D" inside the text would be taken for a placeholder
+            js = QStringLiteral("__fxe(") + QString::number(id) + u',' + jsq(r->errorString()) + u')';
         } else {
             QJsonObject hs;
             for (const auto &p : r->rawHeaderPairs()) hs[QString::fromUtf8(p.first).toLower()] = QString::fromUtf8(p.second);
-            js = QStringLiteral("__fx(%1,%2,%3,\"%4\")").arg(id).arg(status ? status : 200)
-                     .arg(jsq(QString::fromUtf8(QJsonDocument(hs).toJson(QJsonDocument::Compact))))
-                     .arg(QString::fromLatin1(r->readAll().toBase64()));
+            // YouTube's headers are full of "%3D"-style escapes; a chain of .arg() calls used to put the body inside the
+            // headers and leave a literal "%4" as the body, so the page never got its answer and search timed out
+            js = QStringLiteral("__fx(") + QString::number(id) + u',' + QString::number(status ? status : 200) + u','
+                 + jsq(QString::fromUtf8(QJsonDocument(hs).toJson(QJsonDocument::Compact))) + QStringLiteral(",\"")
+                 + QString::fromLatin1(r->readAll().toBase64()) + QStringLiteral("\")");
         }
         self->m_page->runJavaScript(js);
     });
@@ -226,7 +232,7 @@ void YouTube::run(const QString &fn, const QVariant &arg, int timeoutMs, Done do
         self->m_calls.insert(id, finish);
         const QString argJson = arg.typeId() == QMetaType::QString ? QString::fromUtf8(QJsonDocument(QJsonArray{arg.toString()}).toJson(QJsonDocument::Compact)).mid(1).chopped(1)
                                                                     : QString::fromUtf8(QJsonDocument::fromVariant(arg).toJson(QJsonDocument::Compact));
-        self->m_page->runJavaScript(QStringLiteral("__eng.run(%1,%2,%3)").arg(id).arg(jsq(fn), jsq(argJson)));
+        self->m_page->runJavaScript(QStringLiteral("__eng.run(") + QString::number(id) + u',' + jsq(fn) + u',' + jsq(argJson) + u')');
         QTimer::singleShot(timeoutMs, self, [self, id] {
             if (self && self->m_calls.contains(id)) self->m_calls.take(id)({}, QStringLiteral("YouTube took too long to answer"));
         });

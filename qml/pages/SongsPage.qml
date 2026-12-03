@@ -62,7 +62,7 @@ Item {
                     color: Style.c.tertiaryContainer
                     anchors.verticalCenter: parent.verticalCenter
                     Icon { anchors.centerIn: parent; name: page.icon; fill: true; size: 34; color: Style.c.onTertiaryContainer }
-                    RotationAnimation on rotation { from: 0; to: 360; duration: 40000; loops: Animation.Infinite; running: Style.motion && page.visible }
+                    RotationAnimation on rotation { paused: running && !Frames.drawing; from: 0; to: 360; duration: 40000; loops: Animation.Infinite; running: Style.motion && page.visible }
                 }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter

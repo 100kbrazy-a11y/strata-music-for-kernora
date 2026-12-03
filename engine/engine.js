@@ -25,12 +25,17 @@ const waiting = new Map();
 let fseq = 1;
 window.__fx = (id, status, hdrJson, b64) => {
   const w = waiting.get(id); if (!w) return; waiting.delete(id);
-  const bin = atob(b64); const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  const h = new Headers();
-  try { for (const [k, v] of Object.entries(JSON.parse(hdrJson))) { try { h.set(k, String(v)); } catch {} } } catch {}
-  const s = status >= 200 && status <= 599 ? status : 500;
-  w.resolve(new Response([204, 205, 304].includes(s) ? null : bytes, { status: s, headers: h }));
+  try {
+    const bin = atob(b64); const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const h = new Headers();
+    try { for (const [k, v] of Object.entries(JSON.parse(hdrJson))) { try { h.set(k, String(v)); } catch {} } } catch {}
+    const s = status >= 200 && status <= 599 ? status : 500;
+    w.resolve(new Response([204, 205, 304].includes(s) ? null : bytes, { status: s, headers: h }));
+  } catch (e) {
+    // never leave a request hanging: say what went wrong with the answer
+    w.reject(new Error("couldn't read YouTube's answer (" + (e.message || e) + ")"));
+  }
 };
 window.__fxe = (id, msg) => { const w = waiting.get(id); if (w) { waiting.delete(id); w.reject(new Error(msg)); } };
 

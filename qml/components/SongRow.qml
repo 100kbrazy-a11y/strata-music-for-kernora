@@ -45,7 +45,7 @@ Item {
             source: root.cover
             radius: root.current ? width / 2 : 10
             shape: root.current && Prefs.motion ? "cookie9" : ""
-            RotationAnimation on rotation { running: root.current && Player.playing && Style.motion && parent.visible; from: 0; to: 360; duration: 9000; loops: Animation.Infinite }
+            RotationAnimation on rotation { paused: running && !Frames.drawing; running: root.current && Player.playing && Style.motion && parent.visible; from: 0; to: 360; duration: 9000; loops: Animation.Infinite }
             rotation: 0
         }
         MText {

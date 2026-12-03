@@ -41,7 +41,7 @@ Item {
                         placeholder: "artist"
                         tint: page.cs.primaryContainer; onTint: page.cs.onPrimaryContainer
                         anchors.verticalCenter: parent.verticalCenter
-                        RotationAnimation on rotation { from: 0; to: 360; duration: 50000; loops: Animation.Infinite; running: Style.motion && page.visible }
+                        RotationAnimation on rotation { paused: running && !Frames.drawing; from: 0; to: 360; duration: 50000; loops: Animation.Infinite; running: Style.motion && page.visible }
                     }
                     Column {
                         anchors.verticalCenter: parent.verticalCenter

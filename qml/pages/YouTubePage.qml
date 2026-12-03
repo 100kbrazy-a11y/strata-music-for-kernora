@@ -67,7 +67,7 @@ Item {
                 MaterialShape {
                     width: 72; height: 72; shape: "softBurst"; color: Style.c.errorContainer
                     Icon { anchors.centerIn: parent; name: "travel_explore"; size: 34; color: Style.c.onErrorContainer }
-                    RotationAnimation on rotation { from: 0; to: 360; duration: 30000; loops: Animation.Infinite; running: Style.motion && page.visible }
+                    RotationAnimation on rotation { paused: running && !Frames.drawing; from: 0; to: 360; duration: 30000; loops: Animation.Infinite; running: Style.motion && page.visible }
                 }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter

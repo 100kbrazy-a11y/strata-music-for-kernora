@@ -91,7 +91,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             width: 120; height: 120; shape: Lyrics.status === "instrumental" ? "sunny" : "clover4"; color: root.cs.primaryContainer
             Icon { anchors.centerIn: parent; name: Lyrics.status === "instrumental" ? "music_note" : "lyrics"; size: 48; color: root.cs.onPrimaryContainer }
-            RotationAnimation on rotation { from: 0; to: 360; duration: 20000; loops: Animation.Infinite; running: Style.motion && parent.visible && root.active }
+            RotationAnimation on rotation { paused: running && !Frames.drawing; from: 0; to: 360; duration: 20000; loops: Animation.Infinite; running: Style.motion && parent.visible && root.active }
         }
         MText { anchors.horizontalCenter: parent.horizontalCenter; text: Lyrics.status === "instrumental" ? "Instrumental" : Lyrics.status === "offline" ? "Can't look up lyrics while offline" : Lyrics.status === "loading" ? "Finding the lyrics…" : "No lyrics for this song"; role: "headlineSmall"; color: root.cs.onSurface }
         MButton { anchors.horizontalCenter: parent.horizontalCenter; visible: Lyrics.status === "none" || Lyrics.status === "offline"; text: "Find lyrics"; icon: "manage_search"; kind: "tonal"; container: root.cs.secondaryContainer; onContainer: root.cs.onSecondaryContainer; onClicked: dialogs.lyricsSearch() }

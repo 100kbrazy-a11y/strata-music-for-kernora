@@ -35,14 +35,14 @@ MDialog {
                 width: 336; height: 336
                 shape: "cookie12"
                 color: Style.c.primaryContainer
-                RotationAnimation on rotation { from: 0; to: 360; duration: 40000; loops: Animation.Infinite; running: root.visible && Prefs.motion }
+                RotationAnimation on rotation { paused: running && !Frames.drawing; from: 0; to: 360; duration: 40000; loops: Animation.Infinite; running: root.visible && Prefs.motion }
             }
             MaterialShape {
                 anchors.centerIn: parent
                 width: 260; height: 260
                 shape: "clover4"; inset: 0.0
                 color: Style.alpha(Style.c.tertiary, 0.28)
-                RotationAnimation on rotation { from: 360; to: 0; duration: 26000; loops: Animation.Infinite; running: root.visible && Prefs.motion }
+                RotationAnimation on rotation { paused: running && !Frames.drawing; from: 360; to: 0; duration: 26000; loops: Animation.Infinite; running: root.visible && Prefs.motion }
             }
             Rectangle {
                 id: card

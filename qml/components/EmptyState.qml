@@ -21,7 +21,7 @@ Column {
             anchors.fill: parent
             shape: root.shape
             color: Style.c.primaryContainer
-            RotationAnimation on rotation { from: 0; to: 360; duration: 30000; loops: Animation.Infinite; running: Style.motion && root.visible }
+            RotationAnimation on rotation { paused: running && !Frames.drawing; from: 0; to: 360; duration: 30000; loops: Animation.Infinite; running: Style.motion && root.visible }
         }
         Icon { anchors.centerIn: parent; name: root.icon; fill: true; size: 52; color: Style.c.onPrimaryContainer }
     }

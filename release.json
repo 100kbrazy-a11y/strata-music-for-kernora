@@ -2,6 +2,18 @@
  "format": "Version numbers are MAJOR.MINOR.PATCH (big redesign . new features . fixes). Every update has a name. Newest first. Bump this file to ship an update: CI builds the .deb files and publishes the release linux-vX.Y.Z.",
  "releases": [
   {
+   "version": "1.0.14",
+   "name": "The Seasons Update",
+   "date": "2026-12-03",
+   "notes": [
+    "YouTube search works again: YouTube's answers were getting scrambled on their way to the search page (a percent sign in its headers), so every search waited and then said \"Connecting to YouTube: timed out\". Songs, albums, artists and playlists all search now, and a bad answer is reported straight away instead of hanging.",
+    "Seasonal effects now cover the whole year (Settings › Look): Automatic follows the date, or pick Autumn, Winter, Spring or Summer.",
+    "Autumn has five kinds of leaf (maple, oak, birch, willow and plain) that start out yellow, turn orange midway through the season and end up brown. Winter has soft snow, six-armed snowflakes and star crystals; spring has flowers, cherry petals and pink and blue leaves; summer has beach umbrellas, suns, beach balls, sunglasses, palm fronds, starfish and ice creams.",
+    "The moving background, the seasonal effects and the spinning covers keep moving in the overview and the Alt+Tab switcher, even when Strata isn't the focused app.",
+    "When Strata isn't being shown at all they pause, and carry on from the same spot when you come back instead of starting over."
+   ]
+  },
+  {
    "version": "1.0.13",
    "name": "The Search Fix",
    "date": "2026-12-03",

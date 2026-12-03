@@ -51,7 +51,7 @@ Item {
                     color: root.cs.primaryContainer
                     visible: Player.hasSong
                     Cover { id: nc; x: 10; width: 56; height: 56; anchors.verticalCenter: parent.verticalCenter; source: Player.current.cover || ""; shape: "cookie9"
-                        RotationAnimation on rotation { from: 0; to: 360; duration: 18000; loops: Animation.Infinite; running: Player.playing && Style.motion } }
+                        RotationAnimation on rotation { paused: running && !Frames.drawing; from: 0; to: 360; duration: 18000; loops: Animation.Infinite; running: Player.playing && Style.motion } }
                     Column { anchors.left: nc.right; anchors.leftMargin: 14; anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
                         MText { width: parent.width; text: Player.current.title || ""; role: "titleMedium"; color: root.cs.onPrimaryContainer }
                         MText { width: parent.width; text: Player.current.artist || ""; role: "bodyMedium"; color: root.cs.onPrimaryContainer; opacity: 0.8 } }
