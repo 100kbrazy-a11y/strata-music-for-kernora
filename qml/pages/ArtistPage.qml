@@ -55,6 +55,8 @@ Item {
                             spacing: 8
                             MButton { text: "Play"; icon: "play_arrow"; iconFill: true; size: "m"; accent: page.cs.primary; onAccent: page.cs.onPrimary; onClicked: Player.playSongs(page.info.ids, 0, page.artistName) }
                             MButton { text: "Shuffle"; icon: "shuffle"; kind: "tonal"; size: "m"; container: page.cs.secondaryContainer; onContainer: page.cs.onSecondaryContainer; onClicked: Player.playSongs(page.info.ids, 0, page.artistName, true) }
+                            IconButton { icon: "more_horiz"; size: 56; kind: "outlined"; tint: page.cs.onSurfaceVariant; tip: "More"
+                                onClicked: { var p = mapToItem(null, 0, height); app.songMenu(page.info.ids, p.x, p.y, { title: page.artistName, context: page.artistName, inArtist: true }) } }
                             MButton { visible: YouTube.available; text: "More on YouTube Music"; icon: "travel_explore"; kind: "outlined"; size: "m"; onClicked: app.go("youtube", { initialQuery: page.artistName, initialType: "artist" }) }
                         }
                     }

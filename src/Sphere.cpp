@@ -15,6 +15,7 @@
 #include <QJsonArray>
 #include <QNetworkInterface>
 #include <QProcess>
+#include <algorithm>
 #include <QTimer>
 #include <QElapsedTimer>
 #include <memory>
@@ -700,6 +701,15 @@ int Sphere::phoneMissingThere(const QString &key) const
 }
 
 void Sphere::phoneControl(const QString &key, const QString &what) { queueJob(key, {{"do", what}}); }
+void Sphere::playOnPhone(const QString &key, const QStringList &ids0, bool shuffle)
+{
+    QStringList ids = ids0.mid(0, 500);
+    if (shuffle) std::shuffle(ids.begin(), ids.end(), *QRandomGenerator::global());
+    if (ids.isEmpty()) return;
+    if (m_player->playing()) m_player->pause();   // the music moves to the phone
+    queueJob(key, {{"do", "playSongs"}, {"ids", ids}});
+}
+
 void Sphere::playPhoneHere(const QString &key) { queueJob(key, {{"do", "handoff"}}); emit message(tr("Asking the phone…")); }
 
 void Sphere::getFromPhone(const QString &key, const QStringList &phoneIds)

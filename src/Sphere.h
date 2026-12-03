@@ -58,7 +58,8 @@ public:
     Q_INVOKABLE int phoneMissingHere(const QString &key) const;     // phone songs this computer doesn't have
     Q_INVOKABLE int phoneMissingThere(const QString &key) const;    // computer songs that phone doesn't have
     Q_INVOKABLE void phoneControl(const QString &key, const QString &what);       // play, pause, toggle, next, previous
-    Q_INVOKABLE void playPhoneHere(const QString &key);                           // the phone's song carries on here
+    Q_INVOKABLE void playPhoneHere(const QString &key);
+    Q_INVOKABLE void playOnPhone(const QString &key, const QStringList &ids, bool shuffle = false);   // these play on that phone                           // the phone's song carries on here
     Q_INVOKABLE void getFromPhone(const QString &key, const QStringList &phoneIds = {});  // empty: everything this computer lacks
     Q_INVOKABLE void sendToPhone(const QString &key, const QStringList &ids = {});        // empty: everything that phone lacks
 

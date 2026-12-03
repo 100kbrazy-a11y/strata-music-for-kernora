@@ -11,6 +11,8 @@ Item {
     SongList { id: songs; source: (page.smart ? "smart:" : "playlist:") + page.playlistId }
 
     function more(x, y) {
+        var top = [{ icon: "devices", text: "Play on", items: app.playOnItems(songs.ids(), { context: page.info.name }, false) },
+                   { icon: "shuffle", text: "Shuffle on", items: app.playOnItems(songs.ids(), { context: page.info.name }, true) }, { separator: true }]
         var items = page.smart ? [
             { icon: "edit", text: "Edit Rules…", run: function() { dialogs.smartPlaylist(page.info) } },
             { icon: "package_2", text: "Share as Music Pack…", run: function() { Tools.exportPack(songs.ids(), page.info.name, true) } },
@@ -25,7 +27,7 @@ Item {
             { separator: true },
             { icon: "delete", text: "Delete Playlist", destructive: true, run: function() { dialogs.confirm("Delete “" + page.info.name + "”?", "The songs stay in your library.", "Delete", function() { Library.deletePlaylist(page.playlistId); app.go("playlists") }) } }
         ]
-        menu.show(items, x, y, app.contentItem)
+        menu.show(top.concat(items), x, y, app.contentItem)
     }
 
     ListView {

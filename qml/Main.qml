@@ -87,6 +87,16 @@ B.ApplicationWindow {
         })(pls[i])
         return list
     }
+    // "Play on": this computer, or a phone connected through Strata Sphere (it plays them from its own copies, or streams them from here)
+    function playOnItems(ids, ctx, shuffle) {
+        var list = [{ icon: "computer", text: "This computer", run: function() { Player.playSongs(ids, 0, (ctx && ctx.context) || "", !!shuffle) } }]
+        var phones = Sphere.phones.filter(function(p) { return p.online })
+        for (var i = 0; i < phones.length; i++) (function(p) {
+            list.push({ icon: "mobile", text: p.name, run: function() { Sphere.playOnPhone(p.key, ids, !!shuffle); toast("Playing on " + p.name) } })
+        })(phones[i])
+        if (phones.length === 0) list.push({ icon: "mobile", text: Sphere.phones.length ? "No phone connected (open Strata on it)" : "Pair a phone in Settings › Strata Sphere", enabled: false })
+        return list
+    }
     function songMenu(ids, x, y, ctx) {
         if (!ids || ids.length === 0) return
         ctx = ctx || {}
@@ -94,6 +104,8 @@ B.ApplicationWindow {
         var liked = one ? one.liked : false
         var items = [
             { icon: "play_arrow", text: ids.length > 1 ? "Play " + ids.length + " songs" : "Play", run: function() { Player.playSongs(ids, 0, ctx.context || "") } },
+            { icon: "devices", text: "Play on", items: playOnItems(ids, ctx, false) },
+            { icon: "shuffle", text: "Shuffle on", visible: ids.length > 1, items: playOnItems(ids, ctx, true) },
             { icon: "queue_play_next", text: "Play Next", run: function() { Player.playNext(ids) } },
             { icon: "queue_music", text: "Add to Queue", run: function() { Player.addToQueue(ids) } },
             { icon: "playlist_add", text: "Add to Playlist", items: playlistItems(ids) },
